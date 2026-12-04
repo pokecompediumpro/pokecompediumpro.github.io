@@ -1,0 +1,3783 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PokéCompendium Pro — Competitive BST &amp; Meta Explorer (Gen I–IX)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #060913;
+      --bg-surface: #0c1222;
+      --bg-surface-2: #11192e;
+      --bg-glass: rgba(10, 15, 29, 0.92);
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #22d3ee;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-fuchsia: #e879f9;
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: clamp(14px, 0.28vw + 13px, 18px);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.09), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(129, 140, 248, 0.09), transparent 40%),
+        var(--bg-base);
+      overflow-x: hidden;
+      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 1024px) {
+      body { padding-bottom: 2.5rem; }
+    }
+
+    @media (min-width: 1920px) {
+      .overscan-safe {
+        padding-left: 2.5vw !important;
+        padding-right: 2.5vw !important;
+      }
+    }
+
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.6); }
+
+    /* Header & Navigation */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1840px;
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      min-width: 0;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-icon {
+      width: 2.45rem;
+      height: 2.45rem;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #06b6d4, #4f46e5);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+      flex-shrink: 0;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: #fff;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, #a5f3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .desktop-nav {
+      display: none;
+      background: rgba(6, 9, 19, 0.85);
+      padding: 0.3rem;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      gap: 0.25rem;
+    }
+
+    @media (min-width: 1024px) {
+      .desktop-nav { display: flex; }
+    }
+
+    .nav-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      min-height: 40px;
+    }
+
+    .nav-pill:hover { color: #fff; background: rgba(30, 41, 59, 0.55); }
+
+    .nav-pill.active {
+      color: #ecfeff;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(99, 102, 241, 0.22));
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.14);
+    }
+
+    .nav-pill.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 20%;
+      right: 20%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--accent-cyan);
+    }
+
+    .nav-badge {
+      padding: 0.1rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-strong);
+      font-size: 0.68rem;
+      color: var(--accent-cyan);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.8rem;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 40px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: #17233f;
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled { opacity: 0.65; cursor: default; }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(6, 182, 212, 0.14));
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #a5f3fc;
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+    }
+
+    .btn-indigo {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+    }
+
+    .btn-icon {
+      padding: 0;
+      width: 38px;
+      height: 38px;
+      min-height: 38px;
+      border-radius: 10px;
+    }
+
+    /* Progress bar for PokeAPI Sync */
+    .sync-bar-wrap {
+      height: 2.5px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      overflow: hidden;
+    }
+    .sync-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #818cf8, #34d399);
+      transition: width 0.25s ease;
+    }
+
+    /* Mobile Bottom Navigation */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: rgba(8, 12, 24, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-strong);
+      padding: 0.35rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.3rem;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-nav { display: none; }
+    }
+
+    .mob-tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.18rem;
+      padding: 0.35rem 0.2rem;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 48px;
+      transition: all 0.18s ease;
+    }
+
+    .mob-tab.active {
+      color: #a5f3fc;
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.32);
+    }
+
+    .mob-badge {
+      position: absolute;
+      top: 3px;
+      right: 14%;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #4f46e5;
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 800;
+    }
+
+    /* Main Container & View Transitions */
+    .container {
+      max-width: 1840px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    .view-panel {
+      display: none;
+      animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .view-panel.active { display: block; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Panels & Filters */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 1rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1rem;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.65rem 2.4rem 0.65rem 2.35rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #060a15;
+      color: #fff;
+      font-size: 0.85rem;
+      font-family: inherit;
+      min-height: 44px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.78rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 0.45rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(30, 41, 59, 0.8);
+      border: none;
+      color: var(--text-secondary);
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .presets-strip {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding-bottom: 0.2rem;
+      scrollbar-width: none;
+    }
+    .presets-strip::-webkit-scrollbar { display: none; }
+
+    .preset-chip {
+      padding: 0.42rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+      transition: all 0.16s ease;
+    }
+    .preset-chip:hover { color: #fff; border-color: var(--border-strong); }
+    .preset-chip.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(34, 211, 238, 0.48);
+      color: #a5f3fc;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 1023px) {
+      .filters-drawer.collapsed { display: none; }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 0.3rem;
+    }
+
+    .select-ctrl {
+      width: 100%;
+      padding: 0.52rem 0.7rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #060a15;
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .select-ctrl:focus { outline: none; border-color: var(--accent-cyan); }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.65rem;
+    }
+
+    .slider-card {
+      background: rgba(6, 10, 21, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.55rem 0.8rem;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    /* Active Filter Chips */
+    .active-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+    .filter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #a5f3fc;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-surface);
+      padding: 0.22rem;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .seg-btn {
+      padding: 0.38rem 0.72rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .seg-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(34, 211, 238, 0.4);
+      color: #a5f3fc;
+    }
+
+    /* Type Badges */
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.16rem 0.48rem;
+      border-radius: 6px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      line-height: 1.2;
+    }
+
+    /* Form Category Tag */
+    .form-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.14rem 0.45rem;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      background: rgba(34, 211, 238, 0.12);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.28);
+    }
+    .form-tag.mega { background: rgba(232, 121, 249, 0.14); color: #f0abfc; border-color: rgba(232, 121, 249, 0.35); }
+    .form-tag.gmax { background: rgba(251, 113, 133, 0.16); color: #fda4af; border-color: rgba(251, 113, 133, 0.38); }
+    .form-tag.regional { background: rgba(251, 191, 36, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.35); }
+    .form-tag.paradox { background: rgba(129, 140, 248, 0.16); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.38); }
+
+    /* Artwork Frame & Coherent Fallback */
+    .art-box {
+      position: relative;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 35%, rgba(30, 41, 59, 0.95), rgba(6, 10, 21, 0.98));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .art-sm { width: 46px; height: 46px; border-radius: 11px; }
+    .art-md { width: 62px; height: 62px; border-radius: 14px; }
+    .art-lg { width: 98px; height: 98px; border-radius: 18px; }
+
+    .art-box img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      transition: transform 0.22s ease;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+    }
+    .poke-card:hover .art-box img,
+    tr:hover .art-box img { transform: scale(1.1); }
+
+    .rank-chip {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(6, 9, 19, 0.92);
+      border: 1px solid var(--border-strong);
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    /* Tactical Cards Grid (1 to 5 columns) */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+    @media (min-width: 600px) { .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1360px) { .cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 1720px) { .cards-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+    .poke-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.7rem;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      min-width: 0;
+    }
+
+    .poke-card:hover, .poke-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.52);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      outline: none;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .card-id-info {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bst-pill {
+      padding: 0.24rem 0.52rem;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .bst-uber { background: rgba(232, 121, 249, 0.18); color: #f0abfc; border: 1px solid rgba(232, 121, 249, 0.42); }
+    .bst-high { background: rgba(34, 211, 238, 0.18); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.42); }
+    .bst-mid { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .bst-low { background: rgba(51, 65, 85, 0.55); color: #cbd5e1; border: 1px solid rgba(100, 116, 139, 0.35); }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.32rem;
+      background: rgba(6, 10, 21, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 0.48rem 0.4rem;
+      text-align: center;
+    }
+
+    .stat-bar-bg {
+      height: 4px;
+      background: rgba(30, 41, 59, 0.95);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .stat-bar-fill { height: 100%; border-radius: 999px; }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .role-badge {
+      padding: 0.22rem 0.52rem;
+      border-radius: 7px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Dense Table with Sticky Columns */
+    .table-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      overflow-x: auto;
+      box-shadow: var(--shadow-card);
+    }
+
+    table.comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+
+    .comp-table th {
+      background: #070b17;
+      color: var(--text-secondary);
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.8rem 0.65rem;
+      border-bottom: 1px solid var(--border-strong);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .comp-table th:hover { color: var(--accent-cyan); }
+
+    .comp-table td {
+      padding: 0.6rem 0.65rem;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      vertical-align: middle;
+    }
+
+    .comp-table tbody tr {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .comp-table tbody tr:hover { background: rgba(30, 41, 59, 0.48); }
+
+    .sticky-col-1 {
+      position: sticky;
+      left: 0;
+      z-index: 12;
+      background: inherit;
+    }
+    .comp-table th.sticky-col-1 { z-index: 22; background: #070b17; }
+    .comp-table tbody tr td.sticky-col-1 { background: #0c1222; }
+    .comp-table tbody tr:hover td.sticky-col-1 { background: #131d36; }
+
+    /* ======================================================================== */
+    /* MODAL DE INSPEÇÃO COM NAVEGAÇÃO FLUIDA POR ABAS + SWIPE TOUCH            */
+    /* ======================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(2, 6, 17, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 1rem; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 960px;
+      height: 94dvh;
+      max-height: 94dvh;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+      animation: modalUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        height: auto;
+        max-height: 90dvh;
+        border-radius: 22px;
+      }
+    }
+
+    @keyframes modalUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Zona 1: Cabeçalho Fixo com Navegação Anterior / Próximo Pokémon */
+    .modal-head {
+      flex-shrink: 0;
+      padding: 0.85rem 1rem;
+      background: linear-gradient(180deg, #0f172a, #0b1120);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    /* Zona 2: Barra Permanente de Sub-Abas do Inspetor (Nunca ocultada) */
+    .modal-tabs-bar {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+      padding: 0.5rem 0.75rem;
+      background: #070b15;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .modal-tab-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.55rem 0.4rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 42px;
+      text-align: center;
+      line-height: 1.2;
+      transition: all 0.18s ease;
+    }
+
+    .modal-tab-btn:hover { color: #fff; border-color: var(--border-strong); }
+
+    .modal-tab-btn.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(99, 102, 241, 0.22));
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #ecfeff;
+      box-shadow: 0 4px 12px rgba(34, 211, 238, 0.16);
+    }
+
+    /* Zona 3: Corpo Rolável da Sub-Aba Ativa */
+    .modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 1rem;
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+      space-y: 1rem;
+    }
+
+    .sub-pane {
+      display: none;
+      animation: fadeSlideIn 0.2s ease;
+    }
+    .sub-pane.active { display: block; }
+
+    .box-card {
+      background: rgba(6, 10, 21, 0.82);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .box-title {
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      margin: 0 0 0.65rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    @media (min-width: 680px) {
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+    @media (min-width: 640px) {
+      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* Highlighted Top 2 Cards (Synergy & Counters) */
+    .featured-gold {
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.14), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+    .featured-cyan {
+      background: linear-gradient(145deg, rgba(34, 211, 238, 0.14), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+    .featured-crimson {
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.16), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(251, 113, 133, 0.5);
+    }
+
+    /* Type Chart 18x18 */
+    .matrix-table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.7rem;
+      text-align: center;
+    }
+    .matrix-table th, .matrix-table td {
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      padding: 0.35rem 0.25rem;
+      min-width: 34px;
+    }
+    .cell-2x { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; font-weight: 800; }
+    .cell-half { background: rgba(244, 63, 94, 0.2); color: #fda4af; font-weight: 700; }
+    .cell-zero { background: rgba(30, 41, 59, 0.95); color: #38bdf8; font-weight: 800; }
+    .cell-hl { outline: 2px solid #fbbf24; z-index: 5; position: relative; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(5.4rem + env(safe-area-inset-bottom));
+      right: 1rem;
+      left: 1rem;
+      z-index: 1100;
+      max-width: 420px;
+      margin-left: auto;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      background: rgba(12, 18, 34, 0.97);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      color: #f8fafc;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    @media (min-width: 1024px) {
+      .toast { bottom: 1.5rem; left: auto; }
+    }
+    .toast.show { display: flex; animation: fadeSlideIn 0.2s ease; }
+
+    .back-top {
+      position: fixed;
+      bottom: calc(5.4rem + env(safe-area-inset-bottom));
+      left: 1rem;
+      z-index: 38;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-cyan);
+      display: none;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+    @media (min-width: 1024px) {
+      .back-top { bottom: 1.5rem; }
+    }
+    .back-top.visible { display: grid; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header overscan-safe">
+    <div class="header-inner">
+      <div class="brand" onclick="switchMainTab('explorer')" role="button" tabindex="0">
+        <div class="brand-icon">PC</div>
+        <div style="min-width:0">
+          <div class="brand-title">PokéCompendium Pro</div>
+          <div class="brand-sub" id="dbStatusText">Gen I–IX • Formas Exatas, Builds &amp; Sinergia</div>
+        </div>
+      </div>
+
+      <!-- Desktop / TV Tabs -->
+      <nav class="desktop-nav" aria-label="Navegação Principal">
+        <button class="nav-pill active" data-tab="explorer" onclick="switchMainTab('explorer')">
+          <span>📊 Ranking &amp; Explorer</span>
+          <span class="nav-badge mono" id="navCountBadge">0</span>
+        </button>
+        <button class="nav-pill" data-tab="typechart" onclick="switchMainTab('typechart')">
+          <span>🛡️ Tabela de Tipagem</span>
+        </button>
+        <button class="nav-pill" data-tab="compare" onclick="switchMainTab('compare')">
+          <span>⚔️ Comparador</span>
+          <span class="nav-badge mono" id="navCompareBadge">3/4</span>
+        </button>
+        <button class="nav-pill" data-tab="teambuilder" onclick="switchMainTab('teambuilder')">
+          <span>👥 Team Builder</span>
+          <span class="nav-badge mono" id="navTeamBadge">6/6</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-cyan" id="syncApiBtn" onclick="syncFullPokeAPI(false)" title="Sincronizar todas as +1.300 espécies e formas da PokéAPI v2">
+          <span id="syncApiIcon">🔄</span>
+          <span id="syncApiLabel">Sincronizar +1.300</span>
+        </button>
+        <button class="btn" onclick="exportOfflineHTML()" title="Baixar versão HTML 100% offline">
+          <span>💾</span>
+          <span class="hide-xs">Offline</span>
+        </button>
+      </div>
+    </div>
+    <div class="sync-bar-wrap"><div class="sync-bar-fill" id="syncBarFill"></div></div>
+  </header>
+
+  <!-- MOBILE / TABLET BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="Navegação Mobile">
+    <button class="mob-tab active" data-tab="explorer" onclick="switchMainTab('explorer')">
+      <span style="font-size:1.15rem">📊</span>
+      <span>Ranking</span>
+    </button>
+    <button class="mob-tab" data-tab="typechart" onclick="switchMainTab('typechart')">
+      <span style="font-size:1.15rem">🛡️</span>
+      <span>Tipagem</span>
+    </button>
+    <button class="mob-tab" data-tab="compare" onclick="switchMainTab('compare')">
+      <span class="mob-badge mono" id="mobCompareBadge">3/4</span>
+      <span style="font-size:1.15rem">⚔️</span>
+      <span>Comparar</span>
+    </button>
+    <button class="mob-tab" data-tab="teambuilder" onclick="switchMainTab('teambuilder')">
+      <span class="mob-badge mono" id="mobTeamBadge">6/6</span>
+      <span style="font-size:1.15rem">👥</span>
+      <span>Time</span>
+    </button>
+  </nav>
+
+  <main class="container overscan-safe">
+    <!-- ==================================================================== -->
+    <!-- ABA 1: RANKING & EXPLORER                                            -->
+    <!-- ==================================================================== -->
+    <section id="view-explorer" class="view-panel active">
+      <div class="panel">
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input
+              type="text"
+              id="searchInput"
+              class="search-input"
+              placeholder="Buscar Pokémon, Mega, Regional, Gigantamax, #Dex ou #Rank... (Atalho: /)"
+              oninput="handleFilterChange()"
+            />
+            <button class="search-clear" id="clearSearchBtn" style="display:none" onclick="clearSearch()" aria-label="Limpar busca">✕</button>
+          </div>
+
+          <button class="btn" id="toggleFiltersBtn" onclick="toggleMobileFilters()">
+            <span>🎛️ Filtros</span>
+            <span class="nav-badge mono" id="activeFiltersCount">0</span>
+          </button>
+        </div>
+
+        <!-- Presets Rápidos -->
+        <div class="presets-strip" style="margin-top:0.65rem">
+          <button class="preset-chip" id="favPresetBtn" onclick="toggleOnlyFavorites()">❤️ Favoritos (<span id="favCountSpan">0</span>)</button>
+          <button class="preset-chip" onclick="applyPreset('ubers')">👑 Ubers (670+ BST)</button>
+          <button class="preset-chip" onclick="applyPreset('mega')">🧬 Mega Evoluções</button>
+          <button class="preset-chip" onclick="applyPreset('gmax')">🌋 Gigantamax &amp; Eternamax</button>
+          <button class="preset-chip" onclick="applyPreset('regional')">🗺️ Formas Regionais</button>
+          <button class="preset-chip" onclick="applyPreset('paradox')">⚡ Paradox &amp; Ultra Beasts</button>
+          <button class="preset-chip" onclick="applyPreset('speed')">💨 Speed Tiers 110+</button>
+          <button class="preset-chip" onclick="resetAllFilters()">↺ Limpar Tudo</button>
+        </div>
+
+        <!-- Gaveta de Filtros Avançados -->
+        <div id="filtersDrawer" class="filters-drawer collapsed">
+          <div class="filters-grid">
+            <div>
+              <label class="field-label" for="filterType1">Tipagem Primária</label>
+              <select id="filterType1" class="select-ctrl" onchange="handleFilterChange()">
+                <option value="ALL">Qualquer Tipo</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="filterType2">Tipagem Secundária</label>
+              <select id="filterType2" class="select-ctrl" onchange="handleFilterChange()">
+                <option value="ALL">Qualquer / Segunda Tipagem</option>
+                <option value="MONO">Puro (Monotype Apenas)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="filterRegion">Região / Geração</label>
+              <select id="filterRegion" class="select-ctrl" onchange="handleFilterChange()">
+                <option value="ALL">Todas as Regiões (Gen I–IX)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="filterCategory">Categoria / Variante</label>
+              <select id="filterCategory" class="select-ctrl" onchange="handleFilterChange()">
+                <option value="ALL">Todas as Formas</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="filterRole">Papel Competitivo</label>
+              <select id="filterRole" class="select-ctrl" onchange="handleFilterChange()">
+                <option value="ALL">Todos os Papéis</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-card">
+              <div class="slider-head">
+                <span style="color:var(--text-secondary)">BST Mínimo</span>
+                <span class="mono" style="color:var(--accent-cyan)" id="minBstVal">175</span>
+              </div>
+              <input type="range" id="minBstSlider" min="175" max="780" step="5" value="175" oninput="handleFilterChange()" />
+            </div>
+            <div class="slider-card">
+              <div class="slider-head">
+                <span style="color:var(--text-secondary)">Speed Mínima</span>
+                <span class="mono" style="color:var(--accent-emerald)" id="minSpeVal">0</span>
+              </div>
+              <input type="range" id="minSpeSlider" min="0" max="200" step="5" value="0" oninput="handleFilterChange()" />
+            </div>
+            <div class="slider-card">
+              <div class="slider-head">
+                <span style="color:var(--text-secondary)">Atk ou SpA Mínimo</span>
+                <span class="mono" style="color:var(--accent-amber)" id="minOffVal">0</span>
+              </div>
+              <input type="range" id="minOffSlider" min="0" max="190" step="5" value="0" oninput="handleFilterChange()" />
+            </div>
+          </div>
+        </div>
+
+        <div id="activeChipsContainer" class="active-chips"></div>
+      </div>
+
+      <!-- Barra de Controles de Visualização & Paginação Superior -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span class="btn" style="cursor:default; background:var(--bg-surface)">
+            <strong class="mono" id="resultsCountLabel" style="color:var(--accent-cyan)">0</strong> resultados únicos
+          </span>
+
+          <div class="segmented" role="group" aria-label="Modo de Visualização">
+            <button class="seg-btn active" id="viewCardsBtn" onclick="setViewMode('cards')">🗂️ Cards</button>
+            <button class="seg-btn" id="viewTableBtn" onclick="setViewMode('table')">📋 Tabela</button>
+          </div>
+
+          <select id="sortSelect" class="select-ctrl" style="width:auto; min-height:38px" onchange="handleSortSelect()">
+            <option value="bst:desc">Ordenar: Maior BST</option>
+            <option value="bst:asc">Ordenar: Menor BST</option>
+            <option value="dex:asc">Ordenar: Pokédex #</option>
+            <option value="spe:desc">Ordenar: Speed</option>
+            <option value="atk:desc">Ordenar: Attack</option>
+            <option value="spa:desc">Ordenar: Sp. Attack</option>
+            <option value="def:desc">Ordenar: Defense</option>
+            <option value="spd:desc">Ordenar: Sp. Defense</option>
+            <option value="hp:desc">Ordenar: HP</option>
+            <option value="name:asc">Ordenar: Nome (A–Z)</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group" id="topPagination"></div>
+      </div>
+
+      <!-- Containers de Renderização -->
+      <div id="cardsContainer" class="cards-grid"></div>
+      <div id="tableContainer" class="table-wrap" style="display:none"></div>
+
+      <!-- Paginação Inferior Sincronizada -->
+      <div class="toolbar" style="margin-top:1rem; justify-content:flex-end">
+        <div class="toolbar-group" id="bottomPagination"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 2: TABELA DE TIPAGEM 18x18                                       -->
+    <!-- ==================================================================== -->
+    <section id="view-typechart" class="view-panel">
+      <div class="panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem">
+          <div>
+            <h2 style="margin:0; font-size:1.1rem; font-weight:800">🛡️ Simulador de Tipagem &amp; Matriz 18×18</h2>
+            <p style="margin:0.2rem 0 0; font-size:0.78rem; color:var(--text-secondary)">
+              Calcule fraquezas (4x/2x), resistências (0.5x/0.25x) e imunidades (0x) instantaneamente.
+            </p>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn active" id="tcModeDefBtn" onclick="setTypeChartMode('defender')">Modo Defensor (Dual-Type)</button>
+            <button class="seg-btn" id="tcModeAtkBtn" onclick="setTypeChartMode('attacker')">Modo Atacante (Golpe)</button>
+          </div>
+        </div>
+
+        <div id="typeSimulatorBody"></div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.65rem; margin-bottom:0.75rem">
+          <div>
+            <h3 style="margin:0; font-size:0.95rem; font-weight:800">Matriz Completa 18×18 (Atacante × Defensor)</h3>
+            <p style="margin:0.15rem 0 0; font-size:0.74rem; color:var(--text-secondary)">Toque ou passe o cursor em qualquer célula para destacar linha e coluna.</p>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn active" id="mxFilterAll" onclick="setMatrixFilter('all')">Todos</button>
+            <button class="seg-btn" id="mxFilterSuper" onclick="setMatrixFilter('super')">Apenas 2x</button>
+            <button class="seg-btn" id="mxFilterResist" onclick="setMatrixFilter('resist')">Apenas ½x / 0x</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto" id="matrix18Container"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 3: COMPARADOR SIDE-BY-SIDE (1v1 ATÉ 4 FORMAS)                    -->
+    <!-- ==================================================================== -->
+    <section id="view-compare" class="view-panel">
+      <div class="panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem">
+          <div>
+            <h2 style="margin:0; font-size:1.1rem; font-weight:800">⚔️ Comparador Competitivo Side-by-Side (Até 4 Pokémon)</h2>
+            <p style="margin:0.2rem 0 0; font-size:0.78rem; color:var(--text-secondary)">
+              Sobreposição de atributos base e benchmarks de Speed Tiers no Nível 50 (Neutro, +Nature e Choice Scarf).
+            </p>
+          </div>
+          <div class="search-box" style="max-width:340px">
+            <span class="search-icon">➕</span>
+            <input type="text" id="compareSearchInput" class="search-input" placeholder="Adicionar Pokémon ou forma..." oninput="renderCompareSuggestions()" />
+            <div id="compareSuggestions" style="position:absolute; left:0; right:0; top:105%; background:#0f172a; border:1px solid var(--border-strong); border-radius:12px; z-index:30; display:none; overflow:hidden; box-shadow:0 16px 36px rgba(0,0,0,0.75)"></div>
+          </div>
+        </div>
+
+        <div id="compareWorkspace"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 4: TEAM BUILDER 3v3 & 6v6                                        -->
+    <!-- ==================================================================== -->
+    <section id="view-teambuilder" class="view-panel">
+      <div class="panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem">
+          <div>
+            <h2 style="margin:0; font-size:1.1rem; font-weight:800">👥 Team Builder &amp; Matriz de Sinergia Defensiva</h2>
+            <p style="margin:0.2rem 0 0; font-size:0.78rem; color:var(--text-secondary)">
+              Avalie equilíbrio Físico/Especial, média de BST/Speed e cobertura contra todos os 18 tipos.
+            </p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center">
+            <div class="segmented">
+              <button class="seg-btn" id="teamMode3Btn" onclick="setTeamMode(3)">3v3 BSS</button>
+              <button class="seg-btn active" id="teamMode6Btn" onclick="setTeamMode(6)">6v6 OU / VGC</button>
+            </div>
+            <button class="btn btn-cyan" onclick="copyFullTeamShowdown()">📋 Exportar Time Showdown</button>
+          </div>
+        </div>
+
+        <div id="teamSlotsGrid" class="cards-grid" style="margin-bottom:1rem"></div>
+        <div id="teamAnalyticsBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- MODAL DE INSPEÇÃO DETALHADA (3 ABAS SEMPRE VISÍVEIS + SWIPE + API)     -->
+  <!-- ====================================================================== -->
+  <div id="inspectorModal" class="modal-backdrop" onclick="closeInspectorOnBackdrop(event)">
+    <div class="modal-sheet" id="inspectorSheet" role="dialog" aria-modal="true" aria-labelledby="modalPokeTitle">
+      <!-- ZONA 1: Cabeçalho Fixo -->
+      <div class="modal-head" id="modalHeadContent"></div>
+
+      <!-- ZONA 2: Barra de Sub-Abas Permanente (100% visível em todas as telas) -->
+      <div class="modal-tabs-bar" role="tablist">
+        <button class="modal-tab-btn active" data-subtab="build" onclick="switchInspectorTab('build')" role="tab">
+          <span>⚔️ 1. Build, Moves &amp; EV/IVs</span>
+        </button>
+        <button class="modal-tab-btn" data-subtab="synergy" onclick="switchInspectorTab('synergy')" role="tab">
+          <span>🤝 2. Sinergia &amp; Counters (Top 5)</span>
+        </button>
+        <button class="modal-tab-btn" data-subtab="sim" onclick="switchInspectorTab('sim')" role="tab">
+          <span>🧮 3. Simulador &amp; Tipagem</span>
+        </button>
+      </div>
+
+      <!-- ZONA 3: Corpo Rolável -->
+      <div class="modal-body" id="modalBodyScroll">
+        <div id="subpane-build" class="sub-pane active"></div>
+        <div id="subpane-synergy" class="sub-pane"></div>
+        <div id="subpane-sim" class="sub-pane"></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="backToTopBtn" class="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Voltar ao topo">▲</button>
+  <div id="toastBox" class="toast"></div>
+
+  <script>
+    // ==========================================================================
+    // 1. CONSTANTES DE TIPAGEM, CORES E TABELA OFICIAL (GEN VI–IX)
+    // ==========================================================================
+    const ALL_TYPES = [
+      'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+      'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+      'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+    ];
+
+    const TYPE_COLORS = {
+      Normal:   { bg: 'rgba(168,162,158,0.18)', text: '#d6d3d1', border: 'rgba(168,162,158,0.42)', hex: '#a8a29e' },
+      Fire:     { bg: 'rgba(249,115,22,0.18)',  text: '#fdba74', border: 'rgba(249,115,22,0.45)',  hex: '#f97316' },
+      Water:    { bg: 'rgba(59,130,246,0.18)',  text: '#93c5fd', border: 'rgba(59,130,246,0.45)',  hex: '#3b82f6' },
+      Electric: { bg: 'rgba(250,204,21,0.18)',  text: '#fde047', border: 'rgba(250,204,21,0.45)',  hex: '#facc15' },
+      Grass:    { bg: 'rgba(16,185,129,0.18)',  text: '#6ee7b7', border: 'rgba(16,185,129,0.45)',  hex: '#10b981' },
+      Ice:      { bg: 'rgba(34,211,238,0.18)',  text: '#a5f3fc', border: 'rgba(34,211,238,0.45)',  hex: '#22d3ee' },
+      Fighting: { bg: 'rgba(220,38,38,0.2)',    text: '#fca5a5', border: 'rgba(220,38,38,0.48)',   hex: '#dc2626' },
+      Poison:   { bg: 'rgba(168,85,247,0.18)',  text: '#d8b4fe', border: 'rgba(168,85,247,0.45)',  hex: '#a855f7' },
+      Ground:   { bg: 'rgba(217,119,6,0.2)',    text: '#fcd34d', border: 'rgba(217,119,6,0.45)',   hex: '#d97706' },
+      Flying:   { bg: 'rgba(129,140,248,0.18)', text: '#c7d2fe', border: 'rgba(129,140,248,0.45)', hex: '#818cf8' },
+      Psychic:  { bg: 'rgba(236,72,153,0.18)',  text: '#f9a8d4', border: 'rgba(236,72,153,0.45)',  hex: '#ec4899' },
+      Bug:      { bg: 'rgba(132,204,22,0.18)',  text: '#bef264', border: 'rgba(132,204,22,0.45)',  hex: '#84cc16' },
+      Rock:     { bg: 'rgba(180,83,9,0.22)',    text: '#fde68a', border: 'rgba(180,83,9,0.5)',     hex: '#b45309' },
+      Ghost:    { bg: 'rgba(124,58,237,0.22)',  text: '#c4b5fd', border: 'rgba(124,58,237,0.48)',  hex: '#7c3aed' },
+      Dragon:   { bg: 'rgba(79,70,229,0.22)',   text: '#a5b4fc', border: 'rgba(79,70,229,0.5)',    hex: '#4f46e5' },
+      Dark:     { bg: 'rgba(115,115,115,0.28)', text: '#e5e5e5', border: 'rgba(163,163,163,0.45)', hex: '#737373' },
+      Steel:    { bg: 'rgba(148,163,184,0.2)',  text: '#e2e8f0', border: 'rgba(148,163,184,0.45)', hex: '#94a3b8' },
+      Fairy:    { bg: 'rgba(251,113,133,0.18)', text: '#fecdd3', border: 'rgba(251,113,133,0.45)', hex: '#fb7185' }
+    };
+
+    const TYPE_CHART = {
+      Normal:   { Rock: 0.5, Ghost: 0, Steel: 0.5 },
+      Fire:     { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
+      Water:    { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
+      Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
+      Grass:    { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
+      Ice:      { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+      Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
+      Poison:   { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
+      Ground:   { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
+      Flying:   { Electric: 0.5, Grass: 2, Fighting: 2, Bug: 2, Rock: 0.5, Steel: 0.5 },
+      Psychic:  { Fighting: 2, Poison: 2, Psychic: 0.5, Dark: 0, Steel: 0.5 },
+      Bug:      { Fire: 0.5, Grass: 2, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Psychic: 2, Ghost: 0.5, Dark: 2, Steel: 0.5, Fairy: 0.5 },
+      Rock:     { Fire: 2, Ice: 2, Fighting: 0.5, Ground: 0.5, Flying: 2, Bug: 2, Steel: 0.5 },
+      Ghost:    { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
+      Dragon:   { Dragon: 2, Steel: 0.5, Fairy: 0 },
+      Dark:     { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
+      Steel:    { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
+      Fairy:    { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 }
+    };
+
+    const NATURES = [
+      { name: 'Hardy (Neutra)', up: null, down: null },
+      { name: 'Adamant (+Atk, -SpA)', up: 'atk', down: 'spa' },
+      { name: 'Jolly (+Spe, -SpA)', up: 'spe', down: 'spa' },
+      { name: 'Modest (+SpA, -Atk)', up: 'spa', down: 'atk' },
+      { name: 'Timid (+Spe, -Atk)', up: 'spe', down: 'atk' },
+      { name: 'Bold (+Def, -Atk)', up: 'def', down: 'atk' },
+      { name: 'Impish (+Def, -SpA)', up: 'def', down: 'spa' },
+      { name: 'Calm (+SpD, -Atk)', up: 'spd', down: 'atk' },
+      { name: 'Careful (+SpD, -SpA)', up: 'spd', down: 'spa' },
+      { name: 'Brave (+Atk, -Spe)', up: 'atk', down: 'spe' },
+      { name: 'Quiet (+SpA, -Spe)', up: 'spa', down: 'spe' },
+      { name: 'Relaxed (+Def, -Spe)', up: 'def', down: 'spe' },
+      { name: 'Sassy (+SpD, -Spe)', up: 'spd', down: 'spe' },
+      { name: 'Naive (+Spe, -SpD)', up: 'spe', down: 'spd' },
+      { name: 'Hasty (+Spe, -Def)', up: 'spe', down: 'def' }
+    ];
+
+    // ==========================================================================
+    // 2. MAPEAMENTO EXATO DE ARTWORK POR FORMA (EXACT_FORM_SPRITE_IDS)
+    // ==========================================================================
+    const EXACT_FORM_SPRITE_IDS = {
+      // Megas Clássicas (Gen VI)
+      'venusaur-mega': 10033, 'charizard-mega-x': 10034, 'charizard-mega-y': 10035,
+      'blastoise-mega': 10036, 'alakazam-mega': 10037, 'gengar-mega': 10038,
+      'kangaskhan-mega': 10039, 'pinsir-mega': 10040, 'gyarados-mega': 10041,
+      'aerodactyl-mega': 10042, 'mewtwo-mega-x': 10043, 'mewtwo-mega-y': 10044,
+      'ampharos-mega': 10045, 'scizor-mega': 10046, 'heracross-mega': 10047,
+      'houndoom-mega': 10048, 'tyranitar-mega': 10049, 'blaziken-mega': 10050,
+      'gardevoir-mega': 10051, 'mawile-mega': 10052, 'aggron-mega': 10053,
+      'medicham-mega': 10054, 'manectric-mega': 10055, 'banette-mega': 10056,
+      'absol-mega': 10057, 'garchomp-mega': 10058, 'lucario-mega': 10059,
+      'abomasnow-mega': 10060, 'latias-mega': 10062, 'latios-mega': 10063,
+      'swampert-mega': 10064, 'sceptile-mega': 10065, 'sableye-mega': 10066,
+      'altaria-mega': 10067, 'gallade-mega': 10068, 'audino-mega': 10069,
+      'sharpedo-mega': 10070, 'slowbro-mega': 10071, 'steelix-mega': 10072,
+      'pidgeot-mega': 10073, 'glalie-mega': 10074, 'diancie-mega': 10075,
+      'metagross-mega': 10076, 'rayquaza-mega': 10079, 'camerupt-mega': 10087,
+      'lopunny-mega': 10088, 'salamence-mega': 10089, 'beedrill-mega': 10090,
+
+      // Primal / Origin / Stellar / Lendários Alternativos
+      'kyogre-primal': 10077, 'groudon-primal': 10078, 'giratina-origin': 10007,
+      'dialga-origin': 10245, 'palkia-origin': 10246, 'necrozma-ultra': 10157,
+      'necrozma-dusk-mane': 10155, 'necrozma-dawn-wings': 10156,
+      'zygarde-complete': 10120, 'zygarde-10': 10118,
+      'kyurem-black': 10022, 'kyurem-white': 10023,
+      'hoopa-unbound': 10086, 'calyrex-ice-rider': 10193, 'calyrex-shadow-rider': 10194,
+      'zacian-crowned': 10188, 'zamazenta-crowned': 10189,
+      'greninja-ash': 10117, 'eternatus-eternamax': 10190,
+      'terapagos-terastal': 10276, 'terapagos-stellar': 10277,
+      'shaymin-sky': 10006, 'meloetta-pirouette': 10018,
+      'deoxys-attack': 10001, 'deoxys-defense': 10002, 'deoxys-speed': 10003,
+      'tornadus-therian': 10019, 'thundurus-therian': 10020,
+      'landorus-therian': 10021, 'enamorus-therian': 10249,
+      'urshifu-rapid-strike': 10191, 'ogerpon-wellspring': 10273,
+      'ogerpon-hearthflame': 10274, 'ogerpon-cornerstone': 10275,
+
+      // Formas de Batalha & Rotom
+      'aegislash-blade': 10026, 'wishiwashi-school': 10127, 'wishiwashi-solo': 746,
+      'palafin-hero': 10256, 'palafin-zero': 964,
+      'darmanitan-zen': 10017, 'darmanitan-galar-zen': 10178,
+      'rotom-heat': 10008, 'rotom-wash': 10009, 'rotom-frost': 10010,
+      'rotom-fan': 10011, 'rotom-mow': 10012,
+      'lycanroc-midnight': 10126, 'lycanroc-dusk': 10152,
+      'toxtricity-low-key': 10184, 'indeedee-female': 10186,
+      'basculegion-female': 10248, 'oinkologne-female': 10254,
+      'maushold-family-of-three': 10257, 'dudunsparce-three-segment': 10255,
+      'gimmighoul-roaming': 10263, 'mimikyu-busted': 10143,
+      'eiscue-noice': 10185, 'morpeko-hangry': 10187,
+
+      // Formas Regionais (Alola, Galar, Hisui, Paldea)
+      'rattata-alola': 10091, 'raticate-alola': 10092, 'raichu-alola': 10100,
+      'sandshrew-alola': 10101, 'sandslash-alola': 10102, 'vulpix-alola': 10103,
+      'ninetales-alola': 10104, 'diglett-alola': 10105, 'dugtrio-alola': 10106,
+      'meowth-alola': 10107, 'persian-alola': 10108, 'geodude-alola': 10109,
+      'graveler-alola': 10110, 'golem-alola': 10111, 'grimer-alola': 10112,
+      'muk-alola': 10113, 'exeggutor-alola': 10114, 'marowak-alola': 10115,
+
+      'meowth-galar': 10161, 'ponyta-galar': 10162, 'rapidash-galar': 10163,
+      'slowpoke-galar': 10164, 'slowbro-galar': 10165, 'farfetchd-galar': 10166,
+      'weezing-galar': 10167, 'mr-mime-galar': 10168, 'articuno-galar': 10169,
+      'zapdos-galar': 10170, 'moltres-galar': 10171, 'slowking-galar': 10172,
+      'corsola-galar': 10173, 'zigzagoon-galar': 10174, 'linoone-galar': 10175,
+      'darumaka-galar': 10176, 'darmanitan-galar': 10177, 'yamask-galar': 10179,
+      'stunfisk-galar': 10180,
+
+      'growlithe-hisui': 10229, 'arcanine-hisui': 10230, 'voltorb-hisui': 10231,
+      'electrode-hisui': 10232, 'typhlosion-hisui': 10233, 'qwilfish-hisui': 10234,
+      'sneasel-hisui': 10235, 'samurott-hisui': 10236, 'lilligant-hisui': 10237,
+      'zorua-hisui': 10238, 'zoroark-hisui': 10239, 'braviary-hisui': 10240,
+      'sliggoo-hisui': 10241, 'goodra-hisui': 10242, 'avalugg-hisui': 10243,
+      'decidueye-hisui': 10244, 'ursaluna-bloodmoon': 10272,
+
+      'tauros-paldea-combat': 10250, 'tauros-paldea-blaze': 10251, 'tauros-paldea-aqua': 10252,
+      'wooper-paldea': 10253,
+
+      // Todas as 33 Formas Gigantamax
+      'venusaur-gmax': 10195, 'charizard-gmax': 10196, 'blastoise-gmax': 10197,
+      'butterfree-gmax': 10198, 'pikachu-gmax': 10199, 'meowth-gmax': 10200,
+      'machamp-gmax': 10201, 'gengar-gmax': 10202, 'kingler-gmax': 10203,
+      'lapras-gmax': 10204, 'eevee-gmax': 10205, 'snorlax-gmax': 10206,
+      'garbodor-gmax': 10207, 'melmetal-gmax': 10208, 'rillaboom-gmax': 10209,
+      'cinderace-gmax': 10210, 'inteleon-gmax': 10211, 'corviknight-gmax': 10212,
+      'orbeetle-gmax': 10213, 'drednaw-gmax': 10214, 'coalossal-gmax': 10215,
+      'flapple-gmax': 10216, 'appletun-gmax': 10217, 'sandaconda-gmax': 10218,
+      'toxtricity-gmax': 10219, 'centiskorch-gmax': 10220, 'hatterene-gmax': 10221,
+      'grimmsnarl-gmax': 10222, 'alcremie-gmax': 10223, 'copperajah-gmax': 10224,
+      'duraludon-gmax': 10225, 'urshifu-single-strike-gmax': 10226,
+      'urshifu-rapid-strike-gmax': 10227
+    };
+
+    function slugifyKey(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function resolveExactSpriteId(dex, name, form, explicitSpriteId) {
+      if (explicitSpriteId && explicitSpriteId > 0) return explicitSpriteId;
+      const baseSlug = slugifyKey(name);
+      const formSlug = slugifyKey(form);
+      if (!form || form === 'Forma Padrão' || formSlug === 'forma-padrao') return dex;
+
+      const combined = `${baseSlug}-${formSlug}`;
+      if (EXACT_FORM_SPRITE_IDS[combined]) return EXACT_FORM_SPRITE_IDS[combined];
+
+      // Mapeamentos heurísticos seguros
+      if (formSlug.includes('mega-x')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-mega-x`] || dex;
+      if (formSlug.includes('mega-y')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-mega-y`] || dex;
+      if (formSlug.includes('mega')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-mega`] || dex;
+      if (formSlug.includes('gigantamax') || formSlug.includes('gmax')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-gmax`] || dex;
+      if (formSlug.includes('alola')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-alola`] || dex;
+      if (formSlug.includes('galar') && formSlug.includes('zen')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-galar-zen`] || dex;
+      if (formSlug.includes('galar')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-galar`] || dex;
+      if (formSlug.includes('hisui')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-hisui`] || dex;
+      if (formSlug.includes('therian')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-therian`] || dex;
+      if (formSlug.includes('origin')) return EXACT_FORM_SPRITE_IDS[`${baseSlug}-origin`] || dex;
+
+      return dex;
+    }
+
+    function getArtworkUrls(p) {
+      const sid = p.spriteId || p.dex;
+      const urls = [
+        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${sid}.png`,
+        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${sid}.png`,
+        `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${sid}.png`
+      ];
+      // Apenas recorre ao artwork da espécie base se NÃO for uma forma com spriteId distinto
+      if (sid === p.dex) {
+        urls.push(`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.dex}.png`);
+      }
+      return urls;
+    }
+
+    // Fallback SVG temático 100% coerente com a tipagem e forma (nunca mostra imagem errada)
+    function buildCrestSVG(p) {
+      const hex = TYPE_COLORS[p.types[0]]?.hex || '#22d3ee';
+      const hex2 = p.types[1] ? (TYPE_COLORS[p.types[1]]?.hex || hex) : hex;
+      const tag = p.form === 'Forma Padrão' ? `#${p.dex}` : p.form.slice(0, 8).toUpperCase();
+      return `<svg viewBox="0 0 80 80" width="84%" height="84%" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g_${p.canonicalKey}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${hex}" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="${hex2}" stop-opacity="0.18"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="68" height="68" rx="16" fill="url(#g_${p.canonicalKey})" stroke="${hex}" stroke-width="2"/>
+        <text x="40" y="38" text-anchor="middle" fill="#f8fafc" font-family="Inter,sans-serif" font-weight="900" font-size="16">${p.name.slice(0, 3).toUpperCase()}</text>
+        <text x="40" y="56" text-anchor="middle" fill="${hex}" font-family="JetBrains Mono,monospace" font-weight="700" font-size="8.5">${tag}</text>
+      </svg>`;
+    }
+
+    function handleArtError(imgEl, key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      const urls = getArtworkUrls(p);
+      const step = Number(imgEl.dataset.step || 0) + 1;
+      if (step < urls.length) {
+        imgEl.dataset.step = String(step);
+        imgEl.src = urls[step];
+      } else {
+        const parent = imgEl.parentElement;
+        if (parent) {
+          imgEl.remove();
+          parent.insertAdjacentHTML('beforeend', buildCrestSVG(p));
+        }
+      }
+    }
+
+    function renderArtHTML(p, sizeClass = 'art-md', showRank = true) {
+      const urls = getArtworkUrls(p);
+      const rankHtml = showRank ? `<span class="rank-chip mono">#${p.globalRank}</span>` : '';
+      return `<div class="art-box ${sizeClass}">
+        ${rankHtml}
+        <img src="${urls[0]}" data-step="0" alt="${p.fullName}" loading="lazy" onerror="handleArtError(this, '${p.canonicalKey}')" />
+      </div>`;
+    }
+
+    // ==========================================================================
+    // 3. BASE DE DADOS COMPETITIVA OFICIAL (GEN I–IX, FORMAS, MEGAS, GMAX)
+    // Formato: [dex, spriteId, name, form, types, hp, atk, def, spa, spd, spe, region, category]
+    // ==========================================================================
+    const SEED_POKEMON = [
+      // --- TIER SUPREMO / UBERS / EXTREME BST ---
+      [890, 10190, 'Eternatus', 'Eternamax', ['Poison', 'Dragon'], 255, 115, 250, 125, 250, 130, 'Galar (Gen 8)', 'Gigantamax / Eternamax'],
+      [150, 10043, 'Mewtwo', 'Mega Mewtwo X', ['Psychic', 'Fighting'], 106, 190, 100, 154, 100, 130, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [150, 10044, 'Mewtwo', 'Mega Mewtwo Y', ['Psychic'], 106, 150, 70, 194, 120, 140, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [384, 10079, 'Rayquaza', 'Mega Rayquaza', ['Dragon', 'Flying'], 105, 180, 100, 180, 100, 115, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [382, 10077, 'Kyogre', 'Primal Kyogre', ['Water'], 100, 150, 90, 180, 160, 90, 'Hoenn (Gen 3)', 'Primal / Origin / Stellar'],
+      [383, 10078, 'Groudon', 'Primal Groudon', ['Ground', 'Fire'], 100, 180, 160, 150, 90, 90, 'Hoenn (Gen 3)', 'Primal / Origin / Stellar'],
+      [800, 10157, 'Necrozma', 'Ultra Necrozma', ['Psychic', 'Dragon'], 97, 167, 97, 167, 97, 129, 'Alola (Gen 7)', 'Primal / Origin / Stellar'],
+      [493, 493, 'Arceus', 'Forma Padrão', ['Normal'], 120, 120, 120, 120, 120, 120, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [718, 10120, 'Zygarde', 'Complete Forme', ['Dragon', 'Ground'], 216, 100, 121, 91, 95, 85, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [248, 10049, 'Tyranitar', 'Mega Tyranitar', ['Rock', 'Dark'], 100, 164, 150, 95, 120, 71, 'Johto (Gen 2)', 'Mega Evolução'],
+      [373, 10089, 'Salamence', 'Mega Salamence', ['Dragon', 'Flying'], 95, 145, 130, 120, 90, 120, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [376, 10076, 'Metagross', 'Mega Metagross', ['Steel', 'Psychic'], 80, 145, 150, 105, 110, 110, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [380, 10062, 'Latias', 'Mega Latias', ['Dragon', 'Psychic'], 80, 100, 120, 140, 150, 110, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [381, 10063, 'Latios', 'Mega Latios', ['Dragon', 'Psychic'], 80, 130, 100, 160, 120, 110, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [445, 10058, 'Garchomp', 'Mega Garchomp', ['Dragon', 'Ground'], 108, 170, 115, 120, 95, 92, 'Sinnoh (Gen 4)', 'Mega Evolução'],
+      [646, 10022, 'Kyurem', 'Black Kyurem', ['Dragon', 'Ice'], 125, 170, 100, 120, 90, 95, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [646, 10023, 'Kyurem', 'White Kyurem', ['Dragon', 'Ice'], 125, 120, 90, 170, 100, 95, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [719, 10075, 'Diancie', 'Mega Diancie', ['Rock', 'Fairy'], 50, 160, 110, 160, 110, 110, 'Kalos (Gen 6)', 'Mega Evolução'],
+      [1024, 10277, 'Terapagos', 'Stellar Form', ['Normal'], 160, 105, 110, 130, 110, 85, 'Paldea (Gen 9)', 'Primal / Origin / Stellar'],
+      [890, 890, 'Eternatus', 'Forma Padrão', ['Poison', 'Dragon'], 140, 85, 95, 145, 95, 130, 'Galar (Gen 8)', 'Lendário / Mítico'],
+
+      // --- BST 680 BOX LEGENDARIES & FUSIONS ---
+      [150, 150, 'Mewtwo', 'Forma Padrão', ['Psychic'], 106, 110, 90, 154, 90, 130, 'Kanto (Gen 1)', 'Lendário / Mítico'],
+      [249, 249, 'Lugia', 'Forma Padrão', ['Psychic', 'Flying'], 106, 90, 130, 90, 154, 110, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [250, 250, 'Ho-Oh', 'Forma Padrão', ['Fire', 'Flying'], 106, 130, 90, 110, 154, 90, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [384, 384, 'Rayquaza', 'Forma Padrão', ['Dragon', 'Flying'], 105, 150, 90, 150, 90, 95, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [483, 483, 'Dialga', 'Forma Padrão', ['Steel', 'Dragon'], 100, 120, 120, 150, 100, 90, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [483, 10245, 'Dialga', 'Origin Forme', ['Steel', 'Dragon'], 100, 100, 120, 150, 120, 90, 'Hisui (Gen 8)', 'Primal / Origin / Stellar'],
+      [484, 484, 'Palkia', 'Forma Padrão', ['Water', 'Dragon'], 90, 120, 100, 150, 120, 100, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [484, 10246, 'Palkia', 'Origin Forme', ['Water', 'Dragon'], 90, 100, 100, 150, 120, 120, 'Hisui (Gen 8)', 'Primal / Origin / Stellar'],
+      [487, 487, 'Giratina', 'Altered Forme', ['Ghost', 'Dragon'], 150, 100, 120, 100, 120, 90, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [487, 10007, 'Giratina', 'Origin Forme', ['Ghost', 'Dragon'], 150, 120, 100, 120, 100, 90, 'Sinnoh (Gen 4)', 'Primal / Origin / Stellar'],
+      [643, 643, 'Reshiram', 'Forma Padrão', ['Dragon', 'Fire'], 100, 120, 100, 150, 120, 90, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [644, 644, 'Zekrom', 'Forma Padrão', ['Dragon', 'Electric'], 100, 150, 120, 120, 100, 90, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [716, 716, 'Xerneas', 'Forma Padrão', ['Fairy'], 126, 131, 95, 131, 98, 99, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [717, 717, 'Yveltal', 'Forma Padrão', ['Dark', 'Flying'], 126, 131, 95, 131, 98, 99, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [720, 10086, 'Hoopa', 'Hoopa Unbound', ['Psychic', 'Dark'], 80, 160, 60, 170, 130, 80, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [791, 791, 'Solgaleo', 'Forma Padrão', ['Psychic', 'Steel'], 137, 137, 107, 113, 89, 97, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [792, 792, 'Lunala', 'Forma Padrão', ['Psychic', 'Ghost'], 137, 113, 89, 137, 107, 97, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [800, 10155, 'Necrozma', 'Dusk Mane', ['Psychic', 'Steel'], 97, 157, 127, 113, 109, 77, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [800, 10156, 'Necrozma', 'Dawn Wings', ['Psychic', 'Ghost'], 97, 113, 109, 157, 127, 77, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [898, 10193, 'Calyrex', 'Ice Rider', ['Psychic', 'Ice'], 100, 165, 150, 85, 130, 50, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [898, 10194, 'Calyrex', 'Shadow Rider', ['Psychic', 'Ghost'], 100, 85, 80, 165, 100, 150, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [1007, 1007, 'Koraidon', 'Forma Padrão', ['Fighting', 'Dragon'], 100, 135, 115, 85, 100, 135, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1008, 1008, 'Miraidon', 'Forma Padrão', ['Electric', 'Dragon'], 100, 85, 100, 135, 115, 135, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+
+      // --- BST 670–610 & MEGAS ---
+      [289, 289, 'Slaking', 'Forma Padrão', ['Normal'], 150, 160, 100, 95, 65, 100, 'Hoenn (Gen 3)', 'Padrão'],
+      [382, 382, 'Kyogre', 'Forma Padrão', ['Water'], 100, 100, 90, 150, 140, 90, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [383, 383, 'Groudon', 'Forma Padrão', ['Ground'], 100, 150, 140, 100, 90, 90, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [486, 486, 'Regigigas', 'Forma Padrão', ['Normal'], 110, 160, 110, 80, 110, 100, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [646, 646, 'Kyurem', 'Forma Padrão', ['Dragon', 'Ice'], 125, 130, 90, 130, 90, 95, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [888, 10188, 'Zacian', 'Crowned Sword', ['Fairy', 'Steel'], 92, 150, 115, 80, 115, 148, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [889, 10189, 'Zamazenta', 'Crowned Shield', ['Fighting', 'Steel'], 92, 120, 140, 80, 140, 128, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [964, 10256, 'Palafin', 'Hero Form', ['Water'], 100, 160, 97, 106, 87, 100, 'Paldea (Gen 9)', 'Padrão'],
+      [130, 10041, 'Gyarados', 'Mega Gyarados', ['Water', 'Dark'], 95, 155, 109, 70, 130, 81, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [658, 10117, 'Greninja', 'Ash-Greninja', ['Water', 'Dark'], 72, 145, 67, 153, 71, 132, 'Kalos (Gen 6)', 'Primal / Origin / Stellar'],
+      [260, 10064, 'Swampert', 'Mega Swampert', ['Water', 'Ground'], 100, 150, 110, 95, 110, 70, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [6, 10034, 'Charizard', 'Mega Charizard X', ['Fire', 'Dragon'], 78, 130, 111, 130, 85, 100, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [6, 10035, 'Charizard', 'Mega Charizard Y', ['Fire', 'Flying'], 78, 104, 78, 159, 115, 100, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [9, 10036, 'Blastoise', 'Mega Blastoise', ['Water'], 79, 103, 120, 135, 115, 78, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [254, 10065, 'Sceptile', 'Mega Sceptile', ['Grass', 'Dragon'], 70, 110, 75, 145, 85, 145, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [257, 10050, 'Blaziken', 'Mega Blaziken', ['Fire', 'Fighting'], 80, 160, 80, 130, 80, 100, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [306, 10053, 'Aggron', 'Mega Aggron', ['Steel'], 70, 140, 230, 60, 80, 50, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [3, 10033, 'Venusaur', 'Mega Venusaur', ['Grass', 'Poison'], 80, 100, 123, 122, 120, 80, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [448, 10059, 'Lucario', 'Mega Lucario', ['Fighting', 'Steel'], 70, 145, 88, 140, 70, 112, 'Sinnoh (Gen 4)', 'Mega Evolução'],
+      [746, 10127, 'Wishiwashi', 'School Form', ['Water'], 45, 140, 130, 140, 135, 30, 'Alola (Gen 7)', 'Padrão'],
+      [282, 10051, 'Gardevoir', 'Mega Gardevoir', ['Psychic', 'Fairy'], 68, 85, 65, 165, 135, 100, 'Hoenn (Gen 3)', 'Mega Evolução'],
+      [475, 10068, 'Gallade', 'Mega Gallade', ['Psychic', 'Fighting'], 68, 165, 95, 65, 115, 110, 'Sinnoh (Gen 4)', 'Mega Evolução'],
+      [142, 10042, 'Aerodactyl', 'Mega Aerodactyl', ['Rock', 'Flying'], 80, 135, 85, 70, 95, 150, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [181, 10045, 'Ampharos', 'Mega Ampharos', ['Electric', 'Dragon'], 90, 95, 105, 165, 110, 45, 'Johto (Gen 2)', 'Mega Evolução'],
+      [208, 10072, 'Steelix', 'Mega Steelix', ['Steel', 'Ground'], 75, 125, 230, 55, 95, 30, 'Johto (Gen 2)', 'Mega Evolução'],
+
+      // --- BST 600 PSEUDO-LENDÁRIOS, MÍTICOS & FORMAS ---
+      [65, 10037, 'Alakazam', 'Mega Alakazam', ['Psychic'], 55, 50, 65, 175, 105, 150, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [94, 10038, 'Gengar', 'Mega Gengar', ['Ghost', 'Poison'], 60, 65, 80, 170, 95, 130, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [127, 10040, 'Pinsir', 'Mega Pinsir', ['Bug', 'Flying'], 65, 155, 120, 65, 90, 105, 'Kanto (Gen 1)', 'Mega Evolução'],
+      [149, 149, 'Dragonite', 'Forma Padrão', ['Dragon', 'Flying'], 91, 134, 95, 100, 100, 80, 'Kanto (Gen 1)', 'Pseudo-Lendário'],
+      [151, 151, 'Mew', 'Forma Padrão', ['Psychic'], 100, 100, 100, 100, 100, 100, 'Kanto (Gen 1)', 'Lendário / Mítico'],
+      [212, 10046, 'Scizor', 'Mega Scizor', ['Bug', 'Steel'], 70, 150, 140, 65, 100, 75, 'Johto (Gen 2)', 'Mega Evolução'],
+      [214, 10047, 'Heracross', 'Mega Heracross', ['Bug', 'Fighting'], 80, 185, 115, 40, 105, 75, 'Johto (Gen 2)', 'Mega Evolução'],
+      [229, 10048, 'Houndoom', 'Mega Houndoom', ['Dark', 'Fire'], 75, 90, 90, 140, 90, 115, 'Johto (Gen 2)', 'Mega Evolução'],
+      [248, 248, 'Tyranitar', 'Forma Padrão', ['Rock', 'Dark'], 100, 134, 110, 95, 100, 61, 'Johto (Gen 2)', 'Pseudo-Lendário'],
+      [251, 251, 'Celebi', 'Forma Padrão', ['Psychic', 'Grass'], 100, 100, 100, 100, 100, 100, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [373, 373, 'Salamence', 'Forma Padrão', ['Dragon', 'Flying'], 95, 135, 80, 110, 80, 100, 'Hoenn (Gen 3)', 'Pseudo-Lendário'],
+      [376, 376, 'Metagross', 'Forma Padrão', ['Steel', 'Psychic'], 80, 135, 130, 95, 90, 70, 'Hoenn (Gen 3)', 'Pseudo-Lendário'],
+      [380, 380, 'Latias', 'Forma Padrão', ['Dragon', 'Psychic'], 80, 80, 90, 110, 130, 110, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [381, 381, 'Latios', 'Forma Padrão', ['Dragon', 'Psychic'], 80, 90, 80, 130, 110, 110, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [385, 385, 'Jirachi', 'Forma Padrão', ['Steel', 'Psychic'], 100, 100, 100, 100, 100, 100, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [386, 386, 'Deoxys', 'Normal Forme', ['Psychic'], 50, 150, 50, 150, 50, 150, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [386, 10001, 'Deoxys', 'Attack Forme', ['Psychic'], 50, 180, 20, 180, 20, 150, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [386, 10002, 'Deoxys', 'Defense Forme', ['Psychic'], 50, 70, 160, 70, 160, 90, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [386, 10003, 'Deoxys', 'Speed Forme', ['Psychic'], 50, 95, 90, 95, 90, 180, 'Hoenn (Gen 3)', 'Lendário / Mítico'],
+      [445, 445, 'Garchomp', 'Forma Padrão', ['Dragon', 'Ground'], 108, 130, 95, 80, 85, 102, 'Sinnoh (Gen 4)', 'Pseudo-Lendário'],
+      [485, 485, 'Heatran', 'Forma Padrão', ['Fire', 'Steel'], 91, 90, 106, 130, 106, 77, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [488, 488, 'Cresselia', 'Forma Padrão', ['Psychic'], 120, 70, 110, 75, 120, 85, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [490, 490, 'Manaphy', 'Forma Padrão', ['Water'], 100, 100, 100, 100, 100, 100, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [491, 491, 'Darkrai', 'Forma Padrão', ['Dark'], 70, 90, 90, 135, 90, 125, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [492, 492, 'Shaymin', 'Land Forme', ['Grass'], 100, 100, 100, 100, 100, 100, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [492, 10006, 'Shaymin', 'Sky Forme', ['Grass', 'Flying'], 100, 103, 75, 120, 75, 127, 'Sinnoh (Gen 4)', 'Lendário / Mítico'],
+      [494, 494, 'Victini', 'Forma Padrão', ['Psychic', 'Fire'], 100, 100, 100, 100, 100, 100, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [635, 635, 'Hydreigon', 'Forma Padrão', ['Dark', 'Dragon'], 92, 105, 90, 125, 90, 98, 'Unova (Gen 5)', 'Pseudo-Lendário'],
+      [645, 645, 'Landorus', 'Incarnate Forme', ['Ground', 'Flying'], 89, 125, 90, 115, 80, 101, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [645, 10021, 'Landorus', 'Therian Forme', ['Ground', 'Flying'], 89, 145, 90, 105, 80, 91, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [648, 648, 'Meloetta', 'Aria Forme', ['Normal', 'Psychic'], 100, 77, 77, 128, 128, 90, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [648, 10018, 'Meloetta', 'Pirouette Forme', ['Normal', 'Fighting'], 100, 128, 90, 77, 77, 128, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [649, 649, 'Genesect', 'Forma Padrão', ['Bug', 'Steel'], 71, 120, 95, 120, 95, 99, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [706, 706, 'Goodra', 'Forma Padrão', ['Dragon'], 90, 100, 70, 110, 150, 80, 'Kalos (Gen 6)', 'Pseudo-Lendário'],
+      [706, 10242, 'Goodra', 'Hisuian Goodra', ['Steel', 'Dragon'], 80, 100, 100, 110, 150, 60, 'Hisui (Gen 8)', 'Forma Regional'],
+      [718, 718, 'Zygarde', '50% Forme', ['Dragon', 'Ground'], 108, 100, 121, 81, 95, 95, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [719, 719, 'Diancie', 'Forma Padrão', ['Rock', 'Fairy'], 50, 100, 150, 100, 150, 50, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [720, 720, 'Hoopa', 'Hoopa Confined', ['Psychic', 'Ghost'], 80, 110, 60, 150, 130, 70, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [721, 721, 'Volcanion', 'Forma Padrão', ['Fire', 'Water'], 80, 110, 120, 130, 90, 70, 'Kalos (Gen 6)', 'Lendário / Mítico'],
+      [784, 784, 'Kommo-o', 'Forma Padrão', ['Dragon', 'Fighting'], 75, 110, 125, 100, 105, 85, 'Alola (Gen 7)', 'Pseudo-Lendário'],
+      [800, 800, 'Necrozma', 'Forma Padrão', ['Psychic'], 97, 107, 101, 127, 89, 79, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [801, 801, 'Magearna', 'Forma Padrão', ['Steel', 'Fairy'], 80, 95, 115, 130, 115, 65, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [802, 802, 'Marshadow', 'Forma Padrão', ['Fighting', 'Ghost'], 90, 125, 80, 90, 90, 125, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [807, 807, 'Zeraora', 'Forma Padrão', ['Electric'], 88, 112, 75, 102, 80, 143, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [809, 809, 'Melmetal', 'Forma Padrão', ['Steel'], 135, 143, 143, 80, 65, 34, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [887, 887, 'Dragapult', 'Forma Padrão', ['Dragon', 'Ghost'], 88, 120, 75, 100, 75, 142, 'Galar (Gen 8)', 'Pseudo-Lendário'],
+      [893, 893, 'Zarude', 'Forma Padrão', ['Dark', 'Grass'], 105, 120, 105, 70, 95, 105, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [905, 905, 'Enamorus', 'Incarnate Forme', ['Fairy', 'Flying'], 74, 115, 70, 135, 80, 106, 'Hisui (Gen 8)', 'Lendário / Mítico'],
+      [905, 10249, 'Enamorus', 'Therian Forme', ['Fairy', 'Flying'], 74, 115, 110, 135, 100, 46, 'Hisui (Gen 8)', 'Lendário / Mítico'],
+      [998, 998, 'Baxcalibur', 'Forma Padrão', ['Dragon', 'Ice'], 115, 145, 92, 75, 86, 87, 'Paldea (Gen 9)', 'Pseudo-Lendário'],
+      [1018, 1018, 'Archaludon', 'Forma Padrão', ['Steel', 'Dragon'], 90, 105, 130, 125, 65, 85, 'Paldea (Gen 9)', 'Padrão'],
+      [1024, 10276, 'Terapagos', 'Terastal Form', ['Normal'], 95, 95, 110, 105, 110, 85, 'Paldea (Gen 9)', 'Primal / Origin / Stellar'],
+      [1025, 1025, 'Pecharunt', 'Forma Padrão', ['Poison', 'Ghost'], 88, 88, 160, 88, 88, 88, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+
+      // --- PARADOX, ULTRA BEASTS & SUB-LENDÁRIOS (BST 570–590) ---
+      [1005, 1005, 'Roaring Moon', 'Paradox', ['Dragon', 'Dark'], 105, 139, 71, 55, 101, 119, 'Paldea (Gen 9)', 'Paradox'],
+      [1006, 1006, 'Iron Valiant', 'Paradox', ['Fairy', 'Fighting'], 74, 130, 90, 120, 60, 116, 'Paldea (Gen 9)', 'Paradox'],
+      [1009, 1009, 'Walking Wake', 'Paradox', ['Water', 'Dragon'], 99, 83, 91, 125, 83, 109, 'Paldea (Gen 9)', 'Paradox'],
+      [1010, 1010, 'Iron Leaves', 'Paradox', ['Grass', 'Psychic'], 90, 130, 88, 70, 108, 104, 'Paldea (Gen 9)', 'Paradox'],
+      [1020, 1020, 'Gouging Fire', 'Paradox', ['Fire', 'Dragon'], 105, 115, 121, 65, 93, 91, 'Paldea (Gen 9)', 'Paradox'],
+      [1021, 1021, 'Raging Bolt', 'Paradox', ['Electric', 'Dragon'], 125, 73, 91, 137, 89, 75, 'Paldea (Gen 9)', 'Paradox'],
+      [1022, 1022, 'Iron Boulder', 'Paradox', ['Rock', 'Psychic'], 90, 120, 80, 68, 108, 124, 'Paldea (Gen 9)', 'Paradox'],
+      [1023, 1023, 'Iron Crown', 'Paradox', ['Steel', 'Psychic'], 90, 72, 100, 122, 108, 98, 'Paldea (Gen 9)', 'Paradox'],
+      [144, 144, 'Articuno', 'Forma Padrão', ['Ice', 'Flying'], 90, 85, 100, 95, 125, 85, 'Kanto (Gen 1)', 'Lendário / Mítico'],
+      [144, 10169, 'Articuno', 'Galarian Articuno', ['Psychic', 'Flying'], 90, 85, 85, 125, 100, 95, 'Galar (Gen 8)', 'Forma Regional'],
+      [145, 145, 'Zapdos', 'Forma Padrão', ['Electric', 'Flying'], 90, 90, 85, 125, 90, 100, 'Kanto (Gen 1)', 'Lendário / Mítico'],
+      [145, 10170, 'Zapdos', 'Galarian Zapdos', ['Fighting', 'Flying'], 90, 125, 90, 85, 90, 100, 'Galar (Gen 8)', 'Forma Regional'],
+      [146, 146, 'Moltres', 'Forma Padrão', ['Fire', 'Flying'], 90, 100, 90, 125, 85, 90, 'Kanto (Gen 1)', 'Lendário / Mítico'],
+      [146, 10171, 'Moltres', 'Galarian Moltres', ['Dark', 'Flying'], 90, 85, 90, 100, 125, 90, 'Galar (Gen 8)', 'Forma Regional'],
+      [243, 243, 'Raikou', 'Forma Padrão', ['Electric'], 90, 85, 75, 115, 100, 115, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [244, 244, 'Entei', 'Forma Padrão', ['Fire'], 115, 115, 85, 90, 75, 100, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [245, 245, 'Suicune', 'Forma Padrão', ['Water'], 100, 75, 115, 90, 115, 85, 'Johto (Gen 2)', 'Lendário / Mítico'],
+      [641, 641, 'Tornadus', 'Incarnate Forme', ['Flying'], 79, 115, 70, 125, 80, 111, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [641, 10019, 'Tornadus', 'Therian Forme', ['Flying'], 79, 100, 80, 110, 90, 121, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [642, 642, 'Thundurus', 'Incarnate Forme', ['Electric', 'Flying'], 79, 115, 70, 125, 80, 111, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [642, 10020, 'Thundurus', 'Therian Forme', ['Electric', 'Flying'], 79, 105, 70, 145, 80, 101, 'Unova (Gen 5)', 'Lendário / Mítico'],
+      [894, 894, 'Regieleki', 'Forma Padrão', ['Electric'], 80, 100, 50, 100, 50, 200, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [895, 895, 'Regidrago', 'Forma Padrão', ['Dragon'], 200, 100, 50, 100, 50, 80, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [785, 785, 'Tapu Koko', 'Forma Padrão', ['Electric', 'Fairy'], 70, 115, 85, 95, 75, 130, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [786, 786, 'Tapu Lele', 'Forma Padrão', ['Psychic', 'Fairy'], 70, 85, 75, 130, 115, 95, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [787, 787, 'Tapu Bulu', 'Forma Padrão', ['Grass', 'Fairy'], 70, 130, 115, 85, 95, 75, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [788, 788, 'Tapu Fini', 'Forma Padrão', ['Water', 'Fairy'], 70, 75, 115, 95, 130, 85, 'Alola (Gen 7)', 'Lendário / Mítico'],
+      [793, 793, 'Nihilego', 'Ultra Beast', ['Rock', 'Poison'], 109, 53, 47, 127, 131, 103, 'Alola (Gen 7)', 'Paradox'],
+      [794, 794, 'Buzzwole', 'Ultra Beast', ['Bug', 'Fighting'], 107, 139, 139, 53, 53, 79, 'Alola (Gen 7)', 'Paradox'],
+      [795, 795, 'Pheromosa', 'Ultra Beast', ['Bug', 'Fighting'], 71, 137, 37, 137, 37, 151, 'Alola (Gen 7)', 'Paradox'],
+      [796, 796, 'Xurkitree', 'Ultra Beast', ['Electric'], 83, 89, 71, 173, 71, 83, 'Alola (Gen 7)', 'Paradox'],
+      [797, 797, 'Celesteela', 'Ultra Beast', ['Steel', 'Flying'], 97, 101, 103, 107, 101, 61, 'Alola (Gen 7)', 'Paradox'],
+      [798, 798, 'Kartana', 'Ultra Beast', ['Grass', 'Steel'], 59, 181, 131, 59, 31, 109, 'Alola (Gen 7)', 'Paradox'],
+      [799, 799, 'Guzzlord', 'Ultra Beast', ['Dark', 'Dragon'], 223, 101, 53, 97, 53, 43, 'Alola (Gen 7)', 'Paradox'],
+      [805, 805, 'Stakataka', 'Ultra Beast', ['Rock', 'Steel'], 61, 131, 211, 53, 101, 13, 'Alola (Gen 7)', 'Paradox'],
+      [806, 806, 'Blacephalon', 'Ultra Beast', ['Fire', 'Ghost'], 53, 127, 53, 151, 79, 107, 'Alola (Gen 7)', 'Paradox'],
+      [984, 984, 'Great Tusk', 'Paradox', ['Ground', 'Fighting'], 115, 131, 131, 53, 53, 87, 'Paldea (Gen 9)', 'Paradox'],
+      [987, 987, 'Flutter Mane', 'Paradox', ['Ghost', 'Fairy'], 55, 55, 55, 135, 135, 135, 'Paldea (Gen 9)', 'Paradox'],
+      [991, 991, 'Iron Bundle', 'Paradox', ['Ice', 'Water'], 56, 80, 114, 124, 60, 136, 'Paldea (Gen 9)', 'Paradox'],
+      [992, 992, 'Iron Hands', 'Paradox', ['Fighting', 'Electric'], 154, 140, 108, 50, 68, 50, 'Paldea (Gen 9)', 'Paradox'],
+      [1001, 1001, 'Wo-Chien', 'Forma Padrão', ['Dark', 'Grass'], 85, 85, 100, 95, 135, 70, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1002, 1002, 'Chien-Pao', 'Forma Padrão', ['Dark', 'Ice'], 80, 120, 80, 90, 65, 135, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1003, 1003, 'Ting-Lu', 'Forma Padrão', ['Dark', 'Ground'], 155, 110, 125, 55, 80, 45, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1004, 1004, 'Chi-Yu', 'Forma Padrão', ['Dark', 'Fire'], 55, 80, 80, 135, 120, 100, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+
+      // --- META STAPLES, REGIONAIS, ROTOM & GIGANTAMAX ---
+      [892, 892, 'Urshifu', 'Single Strike Style', ['Fighting', 'Dark'], 100, 130, 100, 63, 60, 97, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [892, 10191, 'Urshifu', 'Rapid Strike Style', ['Fighting', 'Water'], 100, 130, 100, 63, 60, 97, 'Galar (Gen 8)', 'Lendário / Mítico'],
+      [901, 901, 'Ursaluna', 'Forma Padrão', ['Ground', 'Normal'], 130, 140, 105, 45, 80, 50, 'Hisui (Gen 8)', 'Padrão'],
+      [901, 10272, 'Ursaluna', 'Bloodmoon', ['Ground', 'Normal'], 113, 70, 120, 135, 65, 52, 'Paldea (Gen 9)', 'Forma Regional'],
+      [983, 983, 'Kingambit', 'Forma Padrão', ['Dark', 'Steel'], 100, 135, 120, 60, 85, 50, 'Paldea (Gen 9)', 'Padrão'],
+      [1000, 1000, 'Gholdengo', 'Forma Padrão', ['Steel', 'Ghost'], 87, 60, 95, 133, 91, 84, 'Paldea (Gen 9)', 'Padrão'],
+      [1017, 1017, 'Ogerpon', 'Teal Mask', ['Grass'], 80, 120, 84, 60, 96, 110, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1017, 10273, 'Ogerpon', 'Wellspring Mask', ['Grass', 'Water'], 80, 120, 84, 60, 96, 110, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1017, 10274, 'Ogerpon', 'Hearthflame Mask', ['Grass', 'Fire'], 80, 120, 84, 60, 96, 110, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [1017, 10275, 'Ogerpon', 'Cornerstone Mask', ['Grass', 'Rock'], 80, 120, 84, 60, 96, 110, 'Paldea (Gen 9)', 'Lendário / Mítico'],
+      [727, 727, 'Incineroar', 'Forma Padrão', ['Fire', 'Dark'], 95, 115, 90, 80, 90, 60, 'Alola (Gen 7)', 'Padrão'],
+      [812, 812, 'Rillaboom', 'Forma Padrão', ['Grass'], 100, 125, 90, 60, 70, 85, 'Galar (Gen 8)', 'Padrão'],
+      [812, 10209, 'Rillaboom', 'Gigantamax', ['Grass'], 100, 125, 90, 60, 70, 85, 'Galar (Gen 8)', 'Gigantamax / Eternamax'],
+      [6, 10196, 'Charizard', 'Gigantamax', ['Fire', 'Flying'], 78, 84, 78, 109, 85, 100, 'Galar (Gen 8)', 'Gigantamax / Eternamax'],
+      [94, 10202, 'Gengar', 'Gigantamax', ['Ghost', 'Poison'], 60, 65, 60, 130, 75, 110, 'Galar (Gen 8)', 'Gigantamax / Eternamax'],
+      [143, 10206, 'Snorlax', 'Gigantamax', ['Normal'], 160, 110, 65, 65, 110, 30, 'Galar (Gen 8)', 'Gigantamax / Eternamax'],
+      [479, 10008, 'Rotom', 'Heat Rotom', ['Electric', 'Fire'], 50, 65, 107, 105, 107, 86, 'Sinnoh (Gen 4)', 'Padrão'],
+      [479, 10009, 'Rotom', 'Wash Rotom', ['Electric', 'Water'], 50, 65, 107, 105, 107, 86, 'Sinnoh (Gen 4)', 'Padrão'],
+      [681, 681, 'Aegislash', 'Shield Forme', ['Steel', 'Ghost'], 60, 50, 140, 50, 140, 60, 'Kalos (Gen 6)', 'Padrão'],
+      [681, 10026, 'Aegislash', 'Blade Forme', ['Steel', 'Ghost'], 60, 140, 50, 140, 50, 60, 'Kalos (Gen 6)', 'Padrão'],
+      [555, 10177, 'Darmanitan', 'Galarian Standard', ['Ice'], 105, 140, 55, 30, 55, 95, 'Galar (Gen 8)', 'Forma Regional'],
+      [555, 10178, 'Darmanitan', 'Galarian Zen Mode', ['Ice', 'Fire'], 105, 160, 55, 30, 55, 135, 'Galar (Gen 8)', 'Forma Regional'],
+      [38, 10104, 'Ninetales', 'Alolan Ninetales', ['Ice', 'Fairy'], 73, 67, 75, 81, 100, 109, 'Alola (Gen 7)', 'Forma Regional'],
+      [59, 10230, 'Arcanine', 'Hisuian Arcanine', ['Fire', 'Rock'], 95, 115, 80, 95, 80, 90, 'Hisui (Gen 8)', 'Forma Regional'],
+      [503, 10236, 'Samurott', 'Hisuian Samurott', ['Water', 'Dark'], 90, 108, 80, 100, 65, 85, 'Hisui (Gen 8)', 'Forma Regional'],
+      [571, 10239, 'Zoroark', 'Hisuian Zoroark', ['Normal', 'Ghost'], 55, 100, 60, 125, 60, 110, 'Hisui (Gen 8)', 'Forma Regional'],
+      [903, 903, 'Sneasler', 'Forma Padrão', ['Fighting', 'Poison'], 80, 130, 60, 40, 80, 120, 'Hisui (Gen 8)', 'Padrão'],
+      [979, 979, 'Annihilape', 'Forma Padrão', ['Fighting', 'Ghost'], 110, 115, 80, 50, 90, 90, 'Paldea (Gen 9)', 'Padrão'],
+      [977, 977, 'Dondozo', 'Forma Padrão', ['Water'], 150, 100, 115, 65, 65, 35, 'Paldea (Gen 9)', 'Padrão'],
+      [978, 978, 'Tatsugiri', 'Forma Padrão', ['Dragon', 'Water'], 68, 50, 60, 120, 95, 82, 'Paldea (Gen 9)', 'Padrão'],
+      [746, 746, 'Wishiwashi', 'Solo Form', ['Water'], 45, 20, 20, 25, 25, 40, 'Alola (Gen 7)', 'Padrão']
+    ];
+
+    // ==========================================================================
+    // 4. DICIONÁRIO CURADO DE BUILDS, EV/IVs & SÍNTESE INTELIGENTE
+    // ==========================================================================
+    const CURATED_BUILDS = {
+      'Eternatus (Eternamax)': {
+        archetype: 'Raid Boss / Tank Supremo',
+        item: 'Black Sludge / Leftovers',
+        ability: 'Pressure',
+        tera: 'Poison / Dragon',
+        nature: 'Bold (+Def, -Atk)',
+        evs: '252 HP / 252 Def / 4 Spe',
+        evSteps: ['1º 252 HP (Maximiza bulk geral 255 base)', '2º 252 Def (Equilibra defesas físicas e especiais)', '3º 4 Spe (Vantagem em speed ties)'],
+        ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 31 },
+        ivNote: '0 Atk IV recomendado para minimizar dano de Foul Play e confusão.',
+        moves: [
+          { name: 'Dynamax Cannon', type: 'Dragon', cat: 'Especial', power: 100, acc: 100, desc: 'STAB assinatura massivo com dano dobrado contra alvos Dynamax.' },
+          { name: 'Sludge Bomb', type: 'Poison', cat: 'Especial', power: 90, acc: 100, desc: 'STAB Venenoso confiável para punir tipos Fada.' },
+          { name: 'Flamethrower', type: 'Fire', cat: 'Especial', power: 90, acc: 100, desc: 'Cobertura essencial contra tipos Aço e Gelo.' },
+          { name: 'Recover', type: 'Normal', cat: 'Status', power: '—', acc: '—', desc: 'Cura 50% do HP máximo, tornando suas defesas 250/250 intransponíveis.' }
+        ]
+      },
+      'Mewtwo (Mega Mewtwo Y)': {
+        archetype: 'Hyper Offensive Special Sweeper',
+        item: 'Mewtwonite Y',
+        ability: 'Insomnia',
+        tera: 'Psychic / Ghost',
+        nature: 'Timid (+Spe, -Atk)',
+        evs: '4 Def / 252 SpA / 252 Spe',
+        evSteps: ['1º 252 Spe (Ultrapassa praticamente todo o meta)', '2º 252 SpA (Explora os 194 de SpA base)', '3º 4 Def (Sobrevive a prioridades físicas)'],
+        ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 31 },
+        ivNote: '0 Atk IV reduz dano recebido de Foul Play (Yveltal/Kingambit).',
+        moves: [
+          { name: 'Psystrike', type: 'Psychic', cat: 'Especial', power: 100, acc: 100, desc: 'STAB supremo que usa 194 SpA mas atinge a Defesa física do alvo.' },
+          { name: 'Aura Sphere', type: 'Fighting', cat: 'Especial', power: 80, acc: '—', desc: 'Cobertura infalível contra tipos Sombrio e Aço.' },
+          { name: 'Ice Beam', type: 'Ice', cat: 'Especial', power: 90, acc: 100, desc: 'Elimina Rayquaza, Yveltal e tipos Terra.' },
+          { name: 'Nasty Plot', type: 'Dark', cat: 'Status', power: '—', acc: '—', desc: 'Dobra o SpA astronômico para limpar equipes.' }
+        ]
+      },
+      'Rayquaza (Mega Rayquaza)': {
+        archetype: 'Unrestricted Setup Sweeper (AG)',
+        item: 'Life Orb / Focus Sash',
+        ability: 'Delta Stream',
+        tera: 'Flying / Normal',
+        nature: 'Jolly (+Spe, -SpA)',
+        evs: '252 Atk / 4 SpD / 252 Spe',
+        evSteps: ['1º 252 Atk (Maximiza 180 de Ataque base)', '2º 252 Spe (Garante speed ties em 115 base)', '3º 4 SpD (Ponto residual)'],
+        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+        ivNote: '6×31 IVs ideais caso utilize Draco Meteor misto.',
+        moves: [
+          { name: 'Dragon Ascent', type: 'Flying', cat: 'Físico', power: 120, acc: 100, desc: 'Golpe assinatura obrigatório para Mega Evoluir.' },
+          { name: 'Dragon Dance', type: 'Dragon', cat: 'Status', power: '—', acc: '—', desc: 'Aumenta Ataque e Velocidade simultaneamente.' },
+          { name: 'Extreme Speed', type: 'Normal', cat: 'Físico', power: 80, acc: 100, desc: 'Prioridade +2 para finalizar usuários de Choice Scarf.' },
+          { name: 'Earthquake', type: 'Ground', cat: 'Físico', power: 100, acc: 100, desc: 'Destrói tipos Aço e Pedra.' }
+        ]
+      },
+      'Flutter Mane': {
+        archetype: 'Fast Special Sweeper / Speed Control',
+        item: 'Booster Energy / Choice Specs',
+        ability: 'Protosynthesis',
+        tera: 'Fairy / Ghost',
+        nature: 'Timid (+Spe, -Atk)',
+        evs: '4 Def / 252 SpA / 252 Spe',
+        evSteps: ['1º 252 Spe (Ativa Protosynthesis em Speed com Booster Energy)', '2º 252 SpA (Maximiza dano de Moonblast/Shadow Ball)', '3º 4 Def (Resistência física básica)'],
+        ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 31 },
+        ivNote: '0 Atk IV é crucial para sobreviver a Sucker Punch / Foul Play.',
+        moves: [
+          { name: 'Moonblast', type: 'Fairy', cat: 'Especial', power: 95, acc: 100, desc: 'STAB Fada de alta precisão com chance de baixar SpA.' },
+          { name: 'Shadow Ball', type: 'Ghost', cat: 'Especial', power: 80, acc: 100, desc: 'STAB Fantasma com excelente cobertura neutra.' },
+          { name: 'Dazzling Gleam', type: 'Fairy', cat: 'Especial', power: 80, acc: 100, desc: 'Pressão em área indispensável em VGC Doubles.' },
+          { name: 'Icy Wind', type: 'Ice', cat: 'Especial', power: 55, acc: 95, desc: 'Controle de velocidade em área e quebra Focus Sash.' }
+        ]
+      },
+      'Kingambit': {
+        archetype: 'Late-Game Sweeper / Sucker Punch Check',
+        item: 'Black Glasses / Leftovers / Assault Vest',
+        ability: 'Supreme Overlord',
+        tera: 'Dark / Flying',
+        nature: 'Adamant (+Atk, -SpA)',
+        evs: '212 HP / 252 Atk / 44 Spe',
+        evSteps: ['1º 252 Atk (Escala com Supreme Overlord até +50%)', '2º 212 HP (Maximiza bulk misto 100/120/85)', '3º 44 Spe (Ultrapassa Corviknight e paredes base 50-55)'],
+        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+        ivNote: '31 IVs em todos os atributos relevantes (SpA irrelevante).',
+        moves: [
+          { name: 'Kowtow Cleave', type: 'Dark', cat: 'Físico', power: 85, acc: '—', desc: 'STAB Sombrio que nunca erra.' },
+          { name: 'Sucker Punch', type: 'Dark', cat: 'Físico', power: 70, acc: 100, desc: 'Prioridade letal no final da partida.' },
+          { name: 'Iron Head', type: 'Steel', cat: 'Físico', power: 80, acc: 100, desc: 'STAB Aço para eliminar tipos Fada.' },
+          { name: 'Swords Dance', type: 'Normal', cat: 'Status', power: '—', acc: '—', desc: 'Dobra o Ataque para reverter partidas.' }
+        ]
+      }
+    };
+
+    function getCompetitiveBuild(p) {
+      if (CURATED_BUILDS[p.fullName]) return { ...CURATED_BUILDS[p.fullName], curated: true };
+      if (p.form === 'Forma Padrão' && CURATED_BUILDS[p.name]) return { ...CURATED_BUILDS[p.name], curated: true };
+
+      const t1 = p.types[0] || 'Normal';
+      const t2 = p.types[1] || null;
+      const isSpecial = p.spa > p.atk + 10;
+      const isTrickRoom = p.spe <= 45 && p.bst >= 440;
+      const isFast = p.spe >= 100;
+      const isBulky = (p.hp + p.def + p.spd) >= 295 && Math.max(p.atk, p.spa) < 115;
+
+      const physByType = {
+        Normal: ['Double-Edge', 120, 100], Fire: ['Flare Blitz', 120, 100], Water: ['Liquidation', 85, 100],
+        Electric: ['Wild Charge', 90, 100], Grass: ['Wood Hammer', 120, 100], Ice: ['Ice Spinner', 80, 100],
+        Fighting: ['Close Combat', 120, 100], Poison: ['Gunk Shot', 120, 80], Ground: ['Earthquake', 100, 100],
+        Flying: ['Brave Bird', 120, 100], Psychic: ['Zen Headbutt', 80, 90], Bug: ['U-turn', 70, 100],
+        Rock: ['Stone Edge', 100, 80], Ghost: ['Poltergeist', 110, 90], Dragon: ['Outrage', 120, 100],
+        Dark: ['Knock Off', 65, 100], Steel: ['Iron Head', 80, 100], Fairy: ['Play Rough', 90, 90]
+      };
+      const specByType = {
+        Normal: ['Hyper Voice', 90, 100], Fire: ['Flamethrower', 90, 100], Water: ['Hydro Pump', 110, 80],
+        Electric: ['Thunderbolt', 90, 100], Grass: ['Energy Ball', 90, 100], Ice: ['Ice Beam', 90, 100],
+        Fighting: ['Aura Sphere', 80, '—'], Poison: ['Sludge Bomb', 90, 100], Ground: ['Earth Power', 90, 100],
+        Flying: ['Hurricane', 110, 70], Psychic: ['Psychic', 90, 100], Bug: ['Bug Buzz', 90, 100],
+        Rock: ['Power Gem', 80, 100], Ghost: ['Shadow Ball', 80, 100], Dragon: ['Draco Meteor', 130, 90],
+        Dark: ['Dark Pulse', 80, 100], Steel: ['Flash Cannon', 80, 100], Fairy: ['Moonblast', 95, 100]
+      };
+
+      if (isBulky) {
+        const stMove = isSpecial ? specByType[t1] : physByType[t1];
+        const favDef = p.def >= p.spd ? 'Def' : 'SpD';
+        return {
+          curated: false,
+          archetype: isTrickRoom ? 'Trick Room Support / Tank' : 'Defensive Wall / Pivot',
+          item: 'Leftovers / Heavy-Duty Boots / Rocky Helmet',
+          ability: 'Habilidade Defensiva / Regenerator / Intimidate',
+          tera: `${t1} / Steel / Water`,
+          nature: p.def >= p.spd ? (isSpecial ? 'Bold (+Def, -Atk)' : 'Impish (+Def, -SpA)') : (isSpecial ? 'Calm (+SpD, -Atk)' : 'Careful (+SpD, -SpA)'),
+          evs: `252 HP / 252 ${favDef} / 4 ${favDef === 'Def' ? 'SpD' : 'Def'}`,
+          evSteps: [`1º 252 HP (Maximiza durabilidade total)`, `2º 252 ${favDef} (Potencializa melhor defesa base)`, `3º 4 ${favDef === 'Def' ? 'SpD' : 'Def'} (Ponto restante)`],
+          ivs: { hp: 31, atk: isSpecial ? 0 : 31, def: 31, spa: 31, spd: 31, spe: isTrickRoom ? 0 : 31 },
+          ivNote: isTrickRoom ? '0 Spe IV essencial para agir primeiro sob Trick Room.' : (isSpecial ? '0 Atk IV recomendado contra Foul Play.' : '31 IVs nos atributos principais.'),
+          moves: [
+            { name: stMove[0], type: t1, cat: isSpecial ? 'Especial' : 'Físico', power: stMove[1], acc: stMove[2], desc: `STAB principal de ${t1} para manter presença ofensiva.` },
+            { name: 'Recover / Roost', type: 'Normal', cat: 'Status', power: '—', acc: '—', desc: 'Recuperação confiável de 50% do HP máximo.' },
+            { name: 'Toxic / Will-O-Wisp', type: 'Poison', cat: 'Status', power: '—', acc: 90, desc: 'Neutraliza ameaças ofensivas e desgasta tanques.' },
+            { name: isTrickRoom ? 'Trick Room' : 'Protect / U-turn', type: isTrickRoom ? 'Psychic' : 'Normal', cat: 'Status', power: '—', acc: '—', desc: isTrickRoom ? 'Inverte ordem de velocidade em campo.' : 'Controle de turno e pivoteamento seguro.' }
+          ]
+        };
+      }
+
+      if (isSpecial) {
+        const m1 = specByType[t1];
+        const m2 = t2 ? specByType[t2] : specByType[t1 === 'Psychic' ? 'Fighting' : 'Ghost'];
+        const m3 = specByType[t1 === 'Fire' || t1 === 'Grass' ? 'Ground' : 'Ice'];
+        return {
+          curated: false,
+          archetype: isTrickRoom ? 'Trick Room Special Attacker' : isFast ? 'Fast Special Sweeper' : 'Special Wallbreaker',
+          item: isFast ? 'Choice Specs / Life Orb / Focus Sash' : 'Life Orb / Assault Vest',
+          ability: 'Habilidade Ofensiva / Hidden Ability',
+          tera: t2 ? `${t1} / ${t2} / Fairy` : `${t1} / Fairy / Steel`,
+          nature: isTrickRoom ? 'Quiet (+SpA, -Spe)' : isFast ? 'Timid (+Spe, -Atk)' : 'Modest (+SpA, -Atk)',
+          evs: isTrickRoom ? '252 HP / 252 SpA / 4 SpD' : '4 Def / 252 SpA / 252 Spe',
+          evSteps: isTrickRoom
+            ? ['1º 252 SpA (Dano máximo sob Trick Room)', '2º 252 HP (Bulk para resistir ao turno de setup)', '3º 4 SpD (Ponto residual)']
+            : ['1º 252 Spe (Garante iniciativa ofensiva)', '2º 252 SpA (Maximiza poder especial)', '3º 4 Def (Ponto restante)'],
+          ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: isTrickRoom ? 0 : 31 },
+          ivNote: isTrickRoom ? '0 Atk IV e 0 Spe IV ideais para Trick Room.' : '0 Atk IV recomendado para reduzir dano de Foul Play e confusão.',
+          moves: [
+            { name: m1[0], type: t1, cat: 'Especial', power: m1[1], acc: m1[2], desc: `STAB Especial primário com ${p.spa} de SpA base.` },
+            { name: m2[0], type: t2 || (t1 === 'Psychic' ? 'Fighting' : 'Ghost'), cat: 'Especial', power: m2[1], acc: m2[2], desc: 'STAB secundário ou cobertura contra resistências naturais.' },
+            { name: m3[0], type: t1 === 'Fire' || t1 === 'Grass' ? 'Ground' : 'Ice', cat: 'Especial', power: m3[1], acc: m3[2], desc: 'Cobertura ampliada contra Dragões, Terra ou Aço.' },
+            { name: isTrickRoom ? 'Trick Room / Protect' : 'Nasty Plot / Calm Mind', type: isTrickRoom ? 'Psychic' : 'Dark', cat: 'Status', power: '—', acc: '—', desc: 'Setup especial para romper paredes defensivas.' }
+          ]
+        };
+      }
+
+      const m1 = physByType[t1];
+      const m2 = t2 ? physByType[t2] : physByType[t1 === 'Fighting' ? 'Dark' : 'Ground'];
+      const m3 = physByType[t1 === 'Ground' ? 'Rock' : 'Fighting'];
+      return {
+        curated: false,
+        archetype: isTrickRoom ? 'Trick Room Physical Attacker' : isFast ? 'Fast Physical Sweeper' : 'Physical Wallbreaker',
+        item: isFast ? 'Choice Band / Life Orb / Focus Sash' : 'Loaded Dice / Assault Vest / Leftovers',
+        ability: 'Habilidade Ofensiva / Hidden Ability',
+        tera: t2 ? `${t1} / ${t2} / Steel` : `${t1} / Steel / Fairy`,
+        nature: isTrickRoom ? 'Brave (+Atk, -Spe)' : isFast ? 'Jolly (+Spe, -SpA)' : 'Adamant (+Atk, -SpA)',
+        evs: isTrickRoom ? '252 HP / 252 Atk / 4 SpD' : '252 Atk / 4 Def / 252 Spe',
+        evSteps: isTrickRoom
+          ? ['1º 252 Atk (Dano físico bruto sob Trick Room)', '2º 252 HP (Bulk para aguentar golpes antes de atacar)', '3º 4 SpD (Ponto residual)']
+          : ['1º 252 Atk (Maximiza impacto físico)', '2º 252 Spe (Velocidade máxima no tier)', '3º 4 Def (Ponto restante)'],
+        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: isTrickRoom ? 0 : 31 },
+        ivNote: isTrickRoom ? '0 Spe IV recomendado para agir antes em Trick Room.' : '31 IVs em HP, Atk, Def, SpD e Spe.',
+        moves: [
+          { name: m1[0], type: t1, cat: 'Físico', power: m1[1], acc: m1[2], desc: `STAB Físico principal com ${p.atk} de Atk base.` },
+          { name: m2[0], type: t2 || (t1 === 'Fighting' ? 'Dark' : 'Ground'), cat: 'Físico', power: m2[1], acc: m2[2], desc: 'STAB secundário ou cobertura imediata.' },
+          { name: m3[0], type: t1 === 'Ground' ? 'Rock' : 'Fighting', cat: 'Físico', power: m3[1], acc: m3[2], desc: 'Cobertura super efetiva contra Aço, Pedra ou Voador.' },
+          { name: isTrickRoom ? 'Protect / Curse' : 'Swords Dance / Dragon Dance', type: 'Normal', cat: 'Status', power: '—', acc: '—', desc: 'Setup ofensivo para finalizar partidas.' }
+        ]
+      };
+    }
+
+    // ==========================================================================
+    // 5. MOTOR DE EFICÁCIA, SINERGIA (TOP 5) E COUNTERS (TOP 5)
+    // ==========================================================================
+    function getDefensiveEffectiveness(defTypes) {
+      const res = {};
+      ALL_TYPES.forEach(atk => {
+        let m = 1;
+        defTypes.forEach(def => {
+          if (def && TYPE_CHART[atk] && TYPE_CHART[atk][def] !== undefined) m *= TYPE_CHART[atk][def];
+        });
+        res[atk] = m;
+      });
+      return res;
+    }
+
+    function getOffensiveEffectiveness(atkType) {
+      const res = {};
+      ALL_TYPES.forEach(def => {
+        res[def] = TYPE_CHART[atkType]?.[def] !== undefined ? TYPE_CHART[atkType][def] : 1;
+      });
+      return res;
+    }
+
+    function computeTopSynergiesAndCounters(target, roster) {
+      const targetDef = getDefensiveEffectiveness(target.types);
+      const targetWeakTypes = ALL_TYPES.filter(t => targetDef[t] >= 2);
+      const targetIsPhys = target.atk > target.spa + 10;
+      const targetIsSpec = target.spa > target.atk + 10;
+
+      const synergyList = [];
+      const counterList = [];
+
+      // Avalia candidatos viáveis (BST >= 490 ou formas relevantes) para recomendações de alta qualidade
+      for (let i = 0; i < roster.length; i++) {
+        const cand = roster[i];
+        if (cand.dex === target.dex) continue;
+        if (cand.bst < 480) continue;
+
+        const candDef = getDefensiveEffectiveness(cand.types);
+
+        // --- Pontuação de Sinergia de Time ---
+        let synScore = 0;
+        const coveredWeaknesses = [];
+        targetWeakTypes.forEach(wt => {
+          const mult = candDef[wt];
+          const weight = targetDef[wt] === 4 ? 2.2 : 1.3;
+          if (mult === 0) {
+            synScore += 28 * weight;
+            coveredWeaknesses.push(`Imune a ${wt}`);
+          } else if (mult === 0.25) {
+            synScore += 22 * weight;
+            coveredWeaknesses.push(`Resiste 4x a ${wt}`);
+          } else if (mult === 0.5) {
+            synScore += 15 * weight;
+            coveredWeaknesses.push(`Resiste a ${wt}`);
+          } else if (mult >= 2) {
+            synScore -= 10;
+          }
+        });
+
+        // Complementaridade Ofensiva (Físico + Especial)
+        const candIsPhys = cand.atk > cand.spa + 10;
+        const candIsSpec = cand.spa > cand.atk + 10;
+        let splitNote = '';
+        if ((targetIsPhys && candIsSpec) || (targetIsSpec && candIsPhys)) {
+          synScore += 16;
+          splitNote = 'Equilíbrio Físico/Especial';
+        }
+
+        // Controle de Velocidade / Trick Room
+        if (target.spe <= 50 && cand.spe <= 50) {
+          synScore += 12;
+          splitNote = splitNote || 'Sinergia Trick Room';
+        } else if (target.spe < 90 && cand.spe >= 115) {
+          synScore += 10;
+          splitNote = splitNote || 'Suporte Speed Control';
+        }
+
+        synScore += (cand.bst - 500) * 0.05;
+
+        if (coveredWeaknesses.length > 0 || synScore > 25) {
+          const reason = [...coveredWeaknesses.slice(0, 2), splitNote].filter(Boolean).join(' • ') || 'Excelente cobertura mútua';
+          synergyList.push({ pokemon: cand, score: synScore, reason });
+        }
+
+        // --- Pontuação de Counter / Ameaça ---
+        let bestStabMult = 1;
+        let bestStabType = cand.types[0];
+        cand.types.forEach(st => {
+          const m = targetDef[st] || 1;
+          if (m > bestStabMult) {
+            bestStabMult = m;
+            bestStabType = st;
+          }
+        });
+
+        if (bestStabMult >= 2) {
+          let threatScore = bestStabMult === 4 ? 55 : 32;
+          let resistsTarget = false;
+          target.types.forEach(tt => {
+            const r = candDef[tt] || 1;
+            if (r === 0) { threatScore += 25; resistsTarget = true; }
+            else if (r <= 0.5) { threatScore += 14; resistsTarget = true; }
+          });
+
+          const outspeeds = cand.spe > target.spe;
+          if (outspeeds) threatScore += 16;
+          threatScore += (Math.max(cand.atk, cand.spa) - 100) * 0.25;
+
+          const reasons = [
+            `STAB ${bestStabType} (${bestStabMult}x)`,
+            resistsTarget ? `Resiste a ${target.types.join('/')}` : null,
+            outspeeds ? `Mais rápido (${cand.spe} vs ${target.spe})` : null
+          ].filter(Boolean).join(' • ');
+
+          counterList.push({ pokemon: cand, score: threatScore, reason: reasons });
+        }
+      }
+
+      synergyList.sort((a, b) => b.score - a.score);
+      counterList.sort((a, b) => b.score - a.score);
+
+      // Garante espécies distintas no Top 5
+      const uniqueByDex = (arr) => {
+        const seen = new Set();
+        const out = [];
+        for (const item of arr) {
+          if (!seen.has(item.pokemon.dex)) {
+            seen.add(item.pokemon.dex);
+            out.push(item);
+            if (out.length === 5) break;
+          }
+        }
+        return out;
+      };
+
+      return {
+        topSynergies: uniqueByDex(synergyList),
+        topCounters: uniqueByDex(counterList)
+      };
+    }
+
+    // ==========================================================================
+    // 6. CLASSIFICADOR DE PAPEL, DEDUPLICAÇÃO CANÔNICA E ESTADO GLOBAL
+    // ==========================================================================
+    function inferRole(stats) {
+      const { hp, atk, def, spa, spd, spe, bst } = stats;
+      const maxOff = Math.max(atk, spa);
+      const isMixed = Math.abs(atk - spa) <= 15 && maxOff >= 105;
+
+      if (bst < 340) return 'LC / Base Stage';
+      if (spe <= 45 && maxOff >= 110) return 'Trick Room Attacker';
+      if (spe <= 50 && (hp + def + spd) >= 290) return 'TR Setter / Tank';
+      if (spe >= 110 && isMixed) return 'Fast Mixed Sweeper';
+      if (spe >= 105 && atk >= 110 && atk > spa) return 'Fast Physical Sweeper';
+      if (spe >= 105 && spa >= 110 && spa > atk) return 'Fast Special Sweeper';
+      if (spe >= 120 && maxOff < 105) return 'Speed Control / Support';
+      if (def >= 120 && (hp + def) >= 200 && def > spd + 15) return 'Physical Wall';
+      if (spd >= 120 && (hp + spd) >= 200 && spd > def + 15) return 'Special Wall';
+      if (hp >= 100 && def >= 100 && spd >= 100) return 'Mixed Tank / Pivot';
+      if (atk >= 120 && atk > spa) return 'Physical Wallbreaker';
+      if (spa >= 120 && spa > atk) return 'Special Wallbreaker';
+      return 'Balanced / Pivot';
+    }
+
+    function makeCanonicalKey(dex, name, form) {
+      const n = slugifyKey(name);
+      const f = !form || form === 'Forma Padrão' ? 'base' : slugifyKey(form);
+      return `${dex}__${n}__${f}`;
+    }
+
+    function normalizeEntry(raw) {
+      const [dex, explicitSid, name, form, types, hp, atk, def, spa, spd, spe, region, category] = raw;
+      const bst = hp + atk + def + spa + spd + spe;
+      const spriteId = resolveExactSpriteId(dex, name, form, explicitSid);
+      const canonicalKey = makeCanonicalKey(dex, name, form);
+      return {
+        canonicalKey,
+        dex,
+        spriteId,
+        name,
+        form,
+        fullName: form === 'Forma Padrão' ? name : `${name} (${form})`,
+        types,
+        hp, atk, def, spa, spd, spe, bst,
+        region,
+        category,
+        role: inferRole({ hp, atk, def, spa, spd, spe, bst })
+      };
+    }
+
+    function deduplicateAndRank(list) {
+      const map = new Map();
+      list.forEach(item => {
+        if (!map.has(item.canonicalKey)) {
+          map.set(item.canonicalKey, item);
+        }
+      });
+      const arr = Array.from(map.values());
+      arr.sort((a, b) => b.bst - a.bst || b.spe - a.spe || a.dex - b.dex);
+      let rank = 1;
+      arr.forEach((p, idx) => {
+        if (idx > 0 && p.bst < arr[idx - 1].bst) rank = idx + 1;
+        p.globalRank = rank;
+      });
+      return arr;
+    }
+
+    let pokemonDB = deduplicateAndRank(SEED_POKEMON.map(normalizeEntry));
+    let pokemonByKey = Object.fromEntries(pokemonDB.map(p => [p.canonicalKey, p]));
+    let filteredList = [...pokemonDB];
+
+    // Estado da UI
+    const state = {
+      mainTab: 'explorer',
+      viewMode: window.innerWidth >= 768 ? 'table' : 'cards',
+      viewManual: false,
+      search: '',
+      onlyFavs: false,
+      type1: 'ALL',
+      type2: 'ALL',
+      region: 'ALL',
+      category: 'ALL',
+      role: 'ALL',
+      minBst: 175,
+      minSpe: 0,
+      minOff: 0,
+      sortBy: 'bst',
+      sortDir: 'desc',
+      page: 1,
+      pageSize: 50,
+      favorites: JSON.parse(localStorage.getItem('pcp_favs_v2') || '[]'),
+      compareKeys: ['890__eternatus__eternamax', '150__mewtwo__mega-mewtwo-y', '384__rayquaza__mega-rayquaza'],
+      teamMode: 6,
+      teamKeys: ['1007__koraidon__base', '987__flutter-mane__paradox', '892__urshifu__rapid-strike-style', '983__kingambit__base', '1000__gholdengo__base', '645__landorus__therian-forme'],
+      tcMode: 'defender',
+      tcDef1: 'Psychic',
+      tcDef2: 'Steel',
+      tcAtk: 'Dragon',
+      mxFilter: 'all',
+      mxHover: { r: null, c: null },
+      inspectedKey: null,
+      inspectorTab: 'build',
+      calcLevel: 50,
+      calcNatureIdx: 0,
+      calcEvs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      calcIvs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+      liveApiCache: {},
+      apiSyncing: false,
+      apiSynced: false
+    };
+
+    function savePersistentState() {
+      try {
+        localStorage.setItem('pcp_favs_v2', JSON.stringify(state.favorites));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.innerHTML = `<span>✨</span><span>${msg}</span>`;
+      box.classList.add('show');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.remove('show'), 3200);
+    }
+
+    // ==========================================================================
+    // 7. SINCRONIZAÇÃO COMPLETA POKÉAPI v2 (GEN I–IX, FORMAS E DEDUPLICAÇÃO)
+    // ==========================================================================
+    const COSMETIC_SKIP_PATTERNS = [
+      '-cap', '-totem', '-starter', '-cosplay', '-rock-star', '-belle',
+      '-pop-star', '-phd', '-libre', '-gulping', '-gorging', '-busted',
+      '-hangry', '-noice', '-dada', '-plumage', '-build', '-mode',
+      '-amped', '-low-key', '-family-of-three', '-three-segment',
+      '-roaming', '-droopy', '-stretchy'
+    ];
+
+    function inferRegionByDex(dex) {
+      if (dex <= 151) return 'Kanto (Gen 1)';
+      if (dex <= 251) return 'Johto (Gen 2)';
+      if (dex <= 386) return 'Hoenn (Gen 3)';
+      if (dex <= 493) return 'Sinnoh (Gen 4)';
+      if (dex <= 649) return 'Unova (Gen 5)';
+      if (dex <= 721) return 'Kalos (Gen 6)';
+      if (dex <= 809) return 'Alola (Gen 7)';
+      if (dex <= 898) return 'Galar (Gen 8)';
+      if (dex <= 905) return 'Hisui (Gen 8)';
+      return 'Paldea (Gen 9)';
+    }
+
+    function parseApiFormMetadata(rawName, dex, bst) {
+      const lower = rawName.toLowerCase();
+      if (COSMETIC_SKIP_PATTERNS.some(pat => lower.endsWith(pat))) return null;
+
+      let baseName = rawName.split('-')[0];
+      baseName = baseName.charAt(0).toUpperCase() + baseName.slice(1);
+      let form = 'Forma Padrão';
+      let category = 'Padrão';
+      let region = inferRegionByDex(dex);
+
+      if (lower.includes('-mega-x')) { form = 'Mega X'; category = 'Mega Evolução'; }
+      else if (lower.includes('-mega-y')) { form = 'Mega Y'; category = 'Mega Evolução'; }
+      else if (lower.includes('-mega')) { form = 'Mega Evolução'; category = 'Mega Evolução'; }
+      else if (lower.includes('-eternamax')) { form = 'Eternamax'; category = 'Gigantamax / Eternamax'; }
+      else if (lower.includes('-gmax')) { form = 'Gigantamax'; category = 'Gigantamax / Eternamax'; }
+      else if (lower.includes('-primal')) { form = 'Primal'; category = 'Primal / Origin / Stellar'; }
+      else if (lower.includes('-origin')) { form = 'Origin Forme'; category = 'Primal / Origin / Stellar'; region = dex >= 483 && dex <= 484 ? 'Hisui (Gen 8)' : region; }
+      else if (lower.includes('-stellar')) { form = 'Stellar Form'; category = 'Primal / Origin / Stellar'; }
+      else if (lower.includes('-terastal')) { form = 'Terastal Form'; category = 'Primal / Origin / Stellar'; }
+      else if (lower.includes('-alola')) { form = `Alolan ${baseName}`; category = 'Forma Regional'; region = 'Alola (Gen 7)'; }
+      else if (lower.includes('-galar-zen')) { form = 'Galarian Zen Mode'; category = 'Forma Regional'; region = 'Galar (Gen 8)'; }
+      else if (lower.includes('-galar')) { form = `Galarian ${baseName}`; category = 'Forma Regional'; region = 'Galar (Gen 8)'; }
+      else if (lower.includes('-hisui')) { form = `Hisuian ${baseName}`; category = 'Forma Regional'; region = 'Hisui (Gen 8)'; }
+      else if (lower.includes('-paldea-combat')) { form = 'Paldean Combat Breed'; category = 'Forma Regional'; region = 'Paldea (Gen 9)'; }
+      else if (lower.includes('-paldea-blaze')) { form = 'Paldean Blaze Breed'; category = 'Forma Regional'; region = 'Paldea (Gen 9)'; }
+      else if (lower.includes('-paldea-aqua')) { form = 'Paldean Aqua Breed'; category = 'Forma Regional'; region = 'Paldea (Gen 9)'; }
+      else if (lower.includes('-paldea')) { form = `Paldean ${baseName}`; category = 'Forma Regional'; region = 'Paldea (Gen 9)'; }
+      else if (lower.includes('-bloodmoon')) { form = 'Bloodmoon'; category = 'Forma Regional'; region = 'Paldea (Gen 9)'; }
+      else if (lower.includes('-therian')) { form = 'Therian Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-crowned')) { form = lower.includes('zacian') ? 'Crowned Sword' : 'Crowned Shield'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-ice')) { form = 'Ice Rider'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-shadow')) { form = 'Shadow Rider'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-dusk')) { form = 'Dusk Mane'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-dawn')) { form = 'Dawn Wings'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-ultra')) { form = 'Ultra Necrozma'; category = 'Primal / Origin / Stellar'; }
+      else if (lower.includes('-unbound')) { form = 'Hoopa Unbound'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-black')) { form = 'Black Kyurem'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-white')) { form = 'White Kyurem'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-complete')) { form = 'Complete Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-rapid-strike')) { form = 'Rapid Strike Style'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-single-strike')) { form = 'Single Strike Style'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-ash')) { form = 'Ash-Greninja'; category = 'Primal / Origin / Stellar'; }
+      else if (lower.includes('-blade')) { form = 'Blade Forme'; category = 'Padrão'; }
+      else if (lower.includes('-school')) { form = 'School Form'; category = 'Padrão'; }
+      else if (lower.includes('-hero')) { form = 'Hero Form'; category = 'Padrão'; }
+      else if (lower.includes('-zen')) { form = 'Zen Mode'; category = 'Padrão'; }
+      else if (lower.includes('-pirouette')) { form = 'Pirouette Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-sky')) { form = 'Sky Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-attack')) { form = 'Attack Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-defense')) { form = 'Defense Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-speed')) { form = 'Speed Forme'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-heat')) { form = 'Heat Rotom'; category = 'Padrão'; }
+      else if (lower.includes('-wash')) { form = 'Wash Rotom'; category = 'Padrão'; }
+      else if (lower.includes('-frost')) { form = 'Frost Rotom'; category = 'Padrão'; }
+      else if (lower.includes('-fan')) { form = 'Fan Rotom'; category = 'Padrão'; }
+      else if (lower.includes('-mow')) { form = 'Mow Rotom'; category = 'Padrão'; }
+      else if (lower.includes('-wellspring')) { form = 'Wellspring Mask'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-hearthflame')) { form = 'Hearthflame Mask'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-cornerstone')) { form = 'Cornerstone Mask'; category = 'Lendário / Mítico'; }
+      else if (lower.includes('-')) {
+        // Nomes compostos oficiais (ex: flutter-mane, great-tusk, tapu-koko, kommo-o, ho-oh, mr-mime, iron-valiant)
+        const formattedFull = rawName.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        baseName = formattedFull;
+        if ((dex >= 984 && dex <= 995) || (dex >= 1005 && dex <= 1010) || (dex >= 1020 && dex <= 1023)) {
+          form = 'Paradox';
+          category = 'Paradox';
+        } else if (dex >= 793 && dex <= 806 && dex !== 800 && dex !== 801 && dex !== 802) {
+          form = 'Ultra Beast';
+          category = 'Paradox';
+        }
+      }
+
+      if (category === 'Padrão' && bst >= 660) category = 'Lendário / Mítico';
+      return { baseName, form, category, region };
+    }
+
+    async function syncFullPokeAPI(silent = false) {
+      if (state.apiSyncing || state.apiSynced) return;
+      state.apiSyncing = true;
+
+      const btn = document.getElementById('syncApiBtn');
+      const lbl = document.getElementById('syncApiLabel');
+      const bar = document.getElementById('syncBarFill');
+      btn.disabled = true;
+      lbl.textContent = 'Conectando PokéAPI...';
+
+      try {
+        const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1500');
+        if (!res.ok) throw new Error('Falha na PokéAPI');
+        const data = await res.json();
+        const entries = data.results || [];
+        const total = entries.length;
+        const existingSpriteIds = new Set(pokemonDB.map(p => p.spriteId));
+        const collected = [];
+        const batch = 50;
+
+        for (let i = 0; i < total; i += batch) {
+          const slice = entries.slice(i, i + batch);
+          const results = await Promise.all(slice.map(async (item) => {
+            const parts = item.url.split('/').filter(Boolean);
+            const id = parseInt(parts[parts.length - 1], 10);
+            if (existingSpriteIds.has(id)) return null;
+
+            try {
+              const pRes = await fetch(item.url);
+              if (!pRes.ok) return null;
+              const p = await pRes.json();
+              const spParts = (p.species?.url || '').split('/').filter(Boolean);
+              const dex = parseInt(spParts[spParts.length - 1], 10) || id;
+
+              const stats = {};
+              p.stats.forEach(s => { stats[s.stat.name] = s.base_stat; });
+              const hp = stats['hp'] || 50;
+              const atk = stats['attack'] || 50;
+              const def = stats['defense'] || 50;
+              const spa = stats['special-attack'] || 50;
+              const spd = stats['special-defense'] || 50;
+              const spe = stats['speed'] || 50;
+              const bst = hp + atk + def + spa + spd + spe;
+
+              const meta = parseApiFormMetadata(p.name, dex, bst);
+              if (!meta) return null;
+
+              const types = p.types
+                .sort((a, b) => a.slot - b.slot)
+                .map(t => t.type.name.charAt(0).toUpperCase() + t.type.name.slice(1));
+
+              return normalizeEntry([
+                dex, id, meta.baseName, meta.form, types,
+                hp, atk, def, spa, spd, spe, meta.region, meta.category
+              ]);
+            } catch {
+              return null;
+            }
+          }));
+
+          results.forEach(r => { if (r) collected.push(r); });
+          const done = Math.min(total, i + batch);
+          const pct = Math.round((done / total) * 100);
+          bar.style.width = `${pct}%`;
+          lbl.textContent = `Sincronizando ${pct}%`;
+        }
+
+        pokemonDB = deduplicateAndRank([...pokemonDB, ...collected]);
+        pokemonByKey = Object.fromEntries(pokemonDB.map(p => [p.canonicalKey, p]));
+        state.apiSynced = true;
+        state.apiSyncing = false;
+        lbl.textContent = `${pokemonDB.length} Formas Ativas`;
+        document.getElementById('dbStatusText').textContent = `Gen I–IX Completa (${pokemonDB.length} formas únicas) • PokéAPI v2`;
+        populateFilterSelects();
+        handleFilterChange();
+        if (!silent) showToast(`Catálogo completo carregado: ${pokemonDB.length} Pokémon e variantes únicas!`);
+      } catch {
+        state.apiSyncing = false;
+        btn.disabled = false;
+        lbl.textContent = 'Tentar Sincronizar';
+        bar.style.width = '0%';
+        if (!silent) showToast('Modo offline ativo. Base embutida pronta para uso.');
+      }
+    }
+
+    // ==========================================================================
+    // 8. RENDERIZAÇÃO DO EXPLORER (CARDS, TABELA, FILTROS & PAGINAÇÃO)
+    // ==========================================================================
+    function populateFilterSelects() {
+      const t1 = document.getElementById('filterType1');
+      const t2 = document.getElementById('filterType2');
+      const reg = document.getElementById('filterRegion');
+      const cat = document.getElementById('filterCategory');
+      const role = document.getElementById('filterRole');
+
+      if (t1.options.length <= 1) {
+        ALL_TYPES.forEach(t => {
+          t1.add(new Option(t, t));
+          t2.add(new Option(t, t));
+        });
+      }
+
+      const fillUnique = (sel, values, defaultLabel) => {
+        const cur = sel.value;
+        sel.innerHTML = `<option value="ALL">${defaultLabel}</option>`;
+        Array.from(new Set(values)).sort().forEach(v => sel.add(new Option(v, v)));
+        if (Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+      };
+
+      fillUnique(reg, pokemonDB.map(p => p.region), 'Todas as Regiões (Gen I–IX)');
+      fillUnique(cat, pokemonDB.map(p => p.category), 'Todas as Formas');
+      fillUnique(role, pokemonDB.map(p => p.role), 'Todos os Papéis');
+    }
+
+    function typeBadgesHTML(types) {
+      return types.map(t => {
+        const c = TYPE_COLORS[t] || TYPE_COLORS.Normal;
+        return `<span class="type-badge" style="background:${c.bg};color:${c.text};border-color:${c.border}">${t}</span>`;
+      }).join(' ');
+    }
+
+    function formBadgeHTML(form, category) {
+      if (!form || form === 'Forma Padrão') return '';
+      let cls = 'form-tag';
+      if (category === 'Mega Evolução') cls += ' mega';
+      else if (category === 'Gigantamax / Eternamax') cls += ' gmax';
+      else if (category === 'Forma Regional') cls += ' regional';
+      else if (category === 'Paradox') cls += ' paradox';
+      return `<span class="${cls}">${form}</span>`;
+    }
+
+    function statColor(v) {
+      if (v < 55) return '#fb7185';
+      if (v < 80) return '#fb923c';
+      if (v < 105) return '#fbbf24';
+      if (v < 130) return '#34d399';
+      if (v < 160) return '#22d3ee';
+      return '#e879f9';
+    }
+
+    function bstClass(bst) {
+      if (bst >= 680) return 'bst-uber';
+      if (bst >= 600) return 'bst-high';
+      if (bst >= 520) return 'bst-mid';
+      return 'bst-low';
+    }
+
+    function toggleMobileFilters() {
+      document.getElementById('filtersDrawer').classList.toggle('collapsed');
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleFilterChange();
+    }
+
+    function toggleOnlyFavorites() {
+      state.onlyFavs = !state.onlyFavs;
+      document.getElementById('favPresetBtn').classList.toggle('active', state.onlyFavs);
+      handleFilterChange();
+    }
+
+    function applyPreset(type) {
+      resetAllFilters(false);
+      if (type === 'ubers') {
+        document.getElementById('minBstSlider').value = 670;
+      } else if (type === 'mega') {
+        document.getElementById('filterCategory').value = 'Mega Evolução';
+      } else if (type === 'gmax') {
+        document.getElementById('filterCategory').value = 'Gigantamax / Eternamax';
+      } else if (type === 'regional') {
+        document.getElementById('filterCategory').value = 'Forma Regional';
+      } else if (type === 'paradox') {
+        document.getElementById('filterCategory').value = 'Paradox';
+      } else if (type === 'speed') {
+        document.getElementById('minSpeSlider').value = 110;
+        document.getElementById('sortSelect').value = 'spe:desc';
+      }
+      handleFilterChange();
+    }
+
+    function resetAllFilters(triggerRender = true) {
+      document.getElementById('searchInput').value = '';
+      state.onlyFavs = false;
+      document.getElementById('favPresetBtn').classList.remove('active');
+      document.getElementById('filterType1').value = 'ALL';
+      document.getElementById('filterType2').value = 'ALL';
+      document.getElementById('filterRegion').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterRole').value = 'ALL';
+      document.getElementById('minBstSlider').value = 175;
+      document.getElementById('minSpeSlider').value = 0;
+      document.getElementById('minOffSlider').value = 0;
+      document.getElementById('sortSelect').value = 'bst:desc';
+      if (triggerRender) handleFilterChange();
+    }
+
+    function handleSortSelect() {
+      handleFilterChange();
+    }
+
+    function handleFilterChange() {
+      state.search = document.getElementById('searchInput').value.trim();
+      state.type1 = document.getElementById('filterType1').value;
+      state.type2 = document.getElementById('filterType2').value;
+      state.region = document.getElementById('filterRegion').value;
+      state.category = document.getElementById('filterCategory').value;
+      state.role = document.getElementById('filterRole').value;
+      state.minBst = Number(document.getElementById('minBstSlider').value);
+      state.minSpe = Number(document.getElementById('minSpeSlider').value);
+      state.minOff = Number(document.getElementById('minOffSlider').value);
+
+      const [sBy, sDir] = document.getElementById('sortSelect').value.split(':');
+      state.sortBy = sBy;
+      state.sortDir = sDir;
+
+      document.getElementById('minBstVal').textContent = state.minBst;
+      document.getElementById('minSpeVal').textContent = state.minSpe;
+      document.getElementById('minOffVal').textContent = state.minOff;
+      document.getElementById('clearSearchBtn').style.display = state.search ? 'grid' : 'none';
+
+      const q = state.search.toLowerCase();
+      filteredList = pokemonDB.filter(p => {
+        if (state.onlyFavs && !state.favorites.includes(p.canonicalKey)) return false;
+        if (q) {
+          const isRank = q.startsWith('#') && (String(p.globalRank) === q.slice(1) || String(p.dex) === q.slice(1));
+          const textHit = p.fullName.toLowerCase().includes(q) ||
+            p.types.some(t => t.toLowerCase().includes(q)) ||
+            p.role.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q);
+          if (!isRank && !textHit) return false;
+        }
+        if (state.type1 !== 'ALL') {
+          if (state.type2 === 'MONO') {
+            if (p.types.length !== 1 || p.types[0] !== state.type1) return false;
+          } else if (state.type2 !== 'ALL') {
+            if (!(p.types.includes(state.type1) && p.types.includes(state.type2) && state.type1 !== state.type2)) return false;
+          } else if (!p.types.includes(state.type1)) return false;
+        } else if (state.type2 === 'MONO') {
+          if (p.types.length !== 1) return false;
+        } else if (state.type2 !== 'ALL') {
+          if (!p.types.includes(state.type2)) return false;
+        }
+
+        if (state.region !== 'ALL' && p.region !== state.region) return false;
+        if (state.category !== 'ALL' && p.category !== state.category) return false;
+        if (state.role !== 'ALL' && p.role !== state.role) return false;
+        if (p.bst < state.minBst) return false;
+        if (p.spe < state.minSpe) return false;
+        if (Math.max(p.atk, p.spa) < state.minOff) return false;
+        return true;
+      });
+
+      filteredList.sort((a, b) => {
+        if (state.sortBy === 'name') {
+          return state.sortDir === 'asc' ? a.fullName.localeCompare(b.fullName) : b.fullName.localeCompare(a.fullName);
+        }
+        const diff = a[state.sortBy] - b[state.sortBy];
+        return state.sortDir === 'asc' ? diff : -diff;
+      });
+
+      state.page = 1;
+      updateBadgesAndChips();
+      renderExplorer();
+    }
+
+    function updateBadgesAndChips() {
+      document.getElementById('navCountBadge').textContent = pokemonDB.length;
+      document.getElementById('resultsCountLabel').textContent = filteredList.length;
+      document.getElementById('favCountSpan').textContent = state.favorites.length;
+      document.getElementById('navCompareBadge').textContent = `${state.compareKeys.length}/4`;
+      document.getElementById('mobCompareBadge').textContent = `${state.compareKeys.length}/4`;
+      const activeTeamCount = state.teamKeys.slice(0, state.teamMode).length;
+      document.getElementById('navTeamBadge').textContent = `${activeTeamCount}/${state.teamMode}`;
+      document.getElementById('mobTeamBadge').textContent = `${activeTeamCount}/${state.teamMode}`;
+
+      const chips = [];
+      if (state.onlyFavs) chips.push({ label: '❤️ Favoritos', clear: () => toggleOnlyFavorites() });
+      if (state.type1 !== 'ALL') chips.push({ label: `Tipo 1: ${state.type1}`, clear: () => { document.getElementById('filterType1').value = 'ALL'; handleFilterChange(); } });
+      if (state.type2 !== 'ALL') chips.push({ label: `Tipo 2: ${state.type2}`, clear: () => { document.getElementById('filterType2').value = 'ALL'; handleFilterChange(); } });
+      if (state.region !== 'ALL') chips.push({ label: state.region, clear: () => { document.getElementById('filterRegion').value = 'ALL'; handleFilterChange(); } });
+      if (state.category !== 'ALL') chips.push({ label: state.category, clear: () => { document.getElementById('filterCategory').value = 'ALL'; handleFilterChange(); } });
+      if (state.role !== 'ALL') chips.push({ label: state.role, clear: () => { document.getElementById('filterRole').value = 'ALL'; handleFilterChange(); } });
+      if (state.minBst > 175) chips.push({ label: `BST ≥ ${state.minBst}`, clear: () => { document.getElementById('minBstSlider').value = 175; handleFilterChange(); } });
+      if (state.minSpe > 0) chips.push({ label: `Spe ≥ ${state.minSpe}`, clear: () => { document.getElementById('minSpeSlider').value = 0; handleFilterChange(); } });
+      if (state.minOff > 0) chips.push({ label: `Atk/SpA ≥ ${state.minOff}`, clear: () => { document.getElementById('minOffSlider').value = 0; handleFilterChange(); } });
+
+      document.getElementById('activeFiltersCount').textContent = chips.length;
+      const container = document.getElementById('activeChipsContainer');
+      container.innerHTML = '';
+      chips.forEach(c => {
+        const el = document.createElement('button');
+        el.className = 'filter-tag';
+        el.innerHTML = `<span>${c.label}</span><span>✕</span>`;
+        el.onclick = c.clear;
+        container.appendChild(el);
+      });
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      state.viewManual = true;
+      document.getElementById('viewCardsBtn').classList.toggle('active', mode === 'cards');
+      document.getElementById('viewTableBtn').classList.toggle('active', mode === 'table');
+      renderExplorer();
+    }
+
+    function changePage(newPage) {
+      const totalPages = Math.max(1, Math.ceil(filteredList.length / state.pageSize));
+      state.page = Math.min(totalPages, Math.max(1, newPage));
+      renderExplorer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderPagination() {
+      const totalPages = Math.max(1, Math.ceil(filteredList.length / state.pageSize));
+      const html = `
+        <select class="select-ctrl" style="width:auto; min-height:36px" onchange="state.pageSize=Number(this.value); state.page=1; renderExplorer()">
+          <option value="50" ${state.pageSize === 50 ? 'selected' : ''}>50 / pág</option>
+          <option value="100" ${state.pageSize === 100 ? 'selected' : ''}>100 / pág</option>
+          <option value="200" ${state.pageSize === 200 ? 'selected' : ''}>200 / pág</option>
+        </select>
+        <button class="btn btn-icon" ${state.page <= 1 ? 'disabled' : ''} onclick="changePage(${state.page - 1})" aria-label="Anterior">◀</button>
+        <span class="mono" style="font-size:0.78rem; padding:0 0.35rem"><strong>${state.page}</strong> / ${totalPages}</span>
+        <button class="btn btn-icon" ${state.page >= totalPages ? 'disabled' : ''} onclick="changePage(${state.page + 1})" aria-label="Próxima">▶</button>
+      `;
+      document.getElementById('topPagination').innerHTML = html;
+      document.getElementById('bottomPagination').innerHTML = html;
+    }
+
+    function renderExplorer() {
+      renderPagination();
+      const start = (state.page - 1) * state.pageSize;
+      const pageItems = filteredList.slice(start, start + state.pageSize);
+
+      const cardsEl = document.getElementById('cardsContainer');
+      const tableEl = document.getElementById('tableContainer');
+
+      if (pageItems.length === 0) {
+        cardsEl.style.display = 'block';
+        tableEl.style.display = 'none';
+        cardsEl.innerHTML = `<div class="panel" style="text-align:center; padding:2.5rem">
+          <p style="color:var(--text-secondary); margin-bottom:1rem">Nenhum Pokémon ou variante corresponde aos filtros selecionados.</p>
+          <button class="btn btn-cyan" onclick="resetAllFilters()">Restaurar Filtros</button>
+        </div>`;
+        return;
+      }
+
+      if (state.viewMode === 'cards') {
+        cardsEl.style.display = 'grid';
+        tableEl.style.display = 'none';
+
+        cardsEl.innerHTML = pageItems.map(p => {
+          const isFav = state.favorites.includes(p.canonicalKey);
+          const isCmp = state.compareKeys.includes(p.canonicalKey);
+          const isTeam = state.teamKeys.slice(0, state.teamMode).includes(p.canonicalKey);
+          const hex = TYPE_COLORS[p.types[0]]?.hex || '#22d3ee';
+
+          return `<article class="poke-card" tabindex="0" onclick="openInspector('${p.canonicalKey}')" style="background-image:radial-gradient(circle at top right, ${hex}1f, transparent 56%)">
+            <div class="card-top">
+              <div class="card-id-info">
+                ${renderArtHTML(p, 'art-md', true)}
+                <div style="min-width:0">
+                  <div class="card-name" title="${p.fullName}">${p.name}</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:0.28rem; margin-top:0.22rem">
+                    ${formBadgeHTML(p.form, p.category)}
+                    ${typeBadgesHTML(p.types)}
+                  </div>
+                </div>
+              </div>
+              <span class="bst-pill mono ${bstClass(p.bst)}">${p.bst} BST</span>
+            </div>
+
+            <div class="mini-stats mono">
+              ${[['HP', p.hp], ['ATK', p.atk], ['DEF', p.def], ['SPA', p.spa], ['SPD', p.spd], ['SPE', p.spe]].map(([lbl, val]) => `
+                <div>
+                  <div style="font-size:0.58rem; color:var(--text-muted); font-weight:800">${lbl}</div>
+                  <div style="font-size:0.75rem; font-weight:800; color:#f1f5f9">${val}</div>
+                  <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${Math.min(100, (val / 255) * 100)}%; background:${statColor(val)}"></div></div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="card-foot" onclick="event.stopPropagation()">
+              <span class="role-badge">${p.role}</span>
+              <div style="display:flex; gap:0.3rem; flex-shrink:0">
+                <button class="btn btn-icon ${isFav ? 'btn-rose' : ''}" onclick="toggleFavorite('${p.canonicalKey}')" title="Favoritar">${isFav ? '❤️' : '🤍'}</button>
+                <button class="btn btn-icon ${isCmp ? 'btn-indigo' : ''}" onclick="toggleCompare('${p.canonicalKey}')" title="Comparar">⚔️</button>
+                <button class="btn btn-icon ${isTeam ? 'btn-emerald' : ''}" onclick="toggleTeam('${p.canonicalKey}')" title="Escalar no Time">${isTeam ? '✓' : '＋'}</button>
+              </div>
+            </div>
+          </article>`;
+        }).join('');
+      } else {
+        cardsEl.style.display = 'none';
+        tableEl.style.display = 'block';
+
+        tableEl.innerHTML = `<table class="comp-table">
+          <thead>
+            <tr>
+              <th class="sticky-col-1" onclick="quickSort('bst')">Rank</th>
+              <th onclick="quickSort('name')">Pokémon &amp; Forma</th>
+              <th>Tipagem</th>
+              <th>Papel Meta</th>
+              <th style="text-align:right" onclick="quickSort('hp')">HP</th>
+              <th style="text-align:right" onclick="quickSort('atk')">Atk</th>
+              <th style="text-align:right" onclick="quickSort('def')">Def</th>
+              <th style="text-align:right" onclick="quickSort('spa')">SpA</th>
+              <th style="text-align:right" onclick="quickSort('spd')">SpD</th>
+              <th style="text-align:right" onclick="quickSort('spe')">Spe</th>
+              <th style="text-align:right" onclick="quickSort('bst')">BST</th>
+              <th style="text-align:center">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pageItems.map(p => {
+              const isFav = state.favorites.includes(p.canonicalKey);
+              const isCmp = state.compareKeys.includes(p.canonicalKey);
+              const isTeam = state.teamKeys.slice(0, state.teamMode).includes(p.canonicalKey);
+              return `<tr onclick="openInspector('${p.canonicalKey}')">
+                <td class="sticky-col-1 mono" style="font-weight:800; color:var(--accent-cyan)">#${p.globalRank}</td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:0.55rem">
+                    ${renderArtHTML(p, 'art-sm', false)}
+                    <div>
+                      <div style="font-weight:800; color:#fff">${p.name}</div>
+                      <div style="display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center; margin-top:2px">
+                        ${formBadgeHTML(p.form, p.category)}
+                        <span style="font-size:0.68rem; color:var(--text-muted)">${p.region}</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td><div style="display:flex; gap:0.25rem; flex-wrap:wrap">${typeBadgesHTML(p.types)}</div></td>
+                <td><span class="role-badge">${p.role}</span></td>
+                ${[p.hp, p.atk, p.def, p.spa, p.spd, p.spe].map(v => `
+                  <td class="mono" style="text-align:right; font-weight:700">
+                    <div>${v}</div>
+                    <div class="stat-bar-bg" style="width:42px; margin-left:auto"><div class="stat-bar-fill" style="width:${Math.min(100, (v / 255) * 100)}%; background:${statColor(v)}"></div></div>
+                  </td>
+                `).join('')}
+                <td style="text-align:right"><span class="bst-pill mono ${bstClass(p.bst)}">${p.bst}</span></td>
+                <td style="text-align:center" onclick="event.stopPropagation()">
+                  <div style="display:inline-flex; gap:0.25rem">
+                    <button class="btn btn-icon ${isFav ? 'btn-rose' : ''}" onclick="toggleFavorite('${p.canonicalKey}')">${isFav ? '❤️' : '🤍'}</button>
+                    <button class="btn btn-icon ${isCmp ? 'btn-indigo' : ''}" onclick="toggleCompare('${p.canonicalKey}')">⚔️</button>
+                    <button class="btn btn-icon ${isTeam ? 'btn-emerald' : ''}" onclick="toggleTeam('${p.canonicalKey}')">${isTeam ? '✓' : '＋'}</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    }
+
+    function quickSort(col) {
+      const nextDir = state.sortBy === col && state.sortDir === 'desc' ? 'asc' : 'desc';
+      document.getElementById('sortSelect').value = `${col}:${nextDir}`;
+      handleFilterChange();
+    }
+
+    // ==========================================================================
+    // 9. AÇÕES FAVORITOS, COMPARADOR & TEAM BUILDER
+    // ==========================================================================
+    function toggleFavorite(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      if (state.favorites.includes(key)) {
+        state.favorites = state.favorites.filter(k => k !== key);
+        showToast(`${p.fullName} removido dos Favoritos.`);
+      } else {
+        state.favorites.push(key);
+        showToast(`${p.fullName} salvo nos Favoritos!`);
+      }
+      savePersistentState();
+      updateBadgesAndChips();
+      renderExplorer();
+      if (state.inspectedKey === key) renderInspectorModal();
+    }
+
+    function toggleCompare(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      if (state.compareKeys.includes(key)) {
+        state.compareKeys = state.compareKeys.filter(k => k !== key);
+        showToast(`${p.fullName} removido do Comparador.`);
+      } else {
+        if (state.compareKeys.length >= 4) {
+          showToast('Limite máximo de 4 Pokémon no Comparador atingido.');
+          return;
+        }
+        state.compareKeys.push(key);
+        showToast(`${p.fullName} adicionado ao Comparador!`);
+      }
+      updateBadgesAndChips();
+      renderExplorer();
+      if (state.mainTab === 'compare') renderCompareTab();
+      if (state.inspectedKey === key) renderInspectorModal();
+    }
+
+    function compare1v1With(keyA, keyB) {
+      state.compareKeys = [keyA, keyB];
+      closeInspector();
+      switchMainTab('compare');
+      showToast('Comparação direta 1v1 carregada!');
+    }
+
+    function toggleTeam(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      if (state.teamKeys.includes(key)) {
+        state.teamKeys = state.teamKeys.filter(k => k !== key);
+        showToast(`${p.fullName} removido do Time.`);
+      } else {
+        if (state.teamKeys.length >= state.teamMode) {
+          showToast(`Seu time ${state.teamMode}v${state.teamMode} já está completo.`);
+          return;
+        }
+        state.teamKeys.push(key);
+        showToast(`${p.fullName} escalado para o Time ${state.teamMode}v${state.teamMode}!`);
+      }
+      updateBadgesAndChips();
+      renderExplorer();
+      if (state.mainTab === 'teambuilder') renderTeamBuilderTab();
+      if (state.inspectedKey === key) renderInspectorModal();
+    }
+
+    // ==========================================================================
+    // 10. MODAL DE INSPEÇÃO DETALHADA (3 SUB-ABAS + GESTOS TOUCH + POKÉAPI)
+    // ==========================================================================
+    function openInspector(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      state.inspectedKey = key;
+      state.inspectorTab = 'build';
+      state.calcEvs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      state.calcIvs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+      state.calcNatureIdx = 0;
+
+      document.body.style.overflow = 'hidden';
+      document.getElementById('inspectorModal').classList.add('open');
+      renderInspectorModal();
+      fetchLivePokemonDetails(p);
+    }
+
+    function closeInspector() {
+      state.inspectedKey = null;
+      document.body.style.overflow = '';
+      document.getElementById('inspectorModal').classList.remove('open');
+    }
+
+    function closeInspectorOnBackdrop(e) {
+      if (e.target.id === 'inspectorModal') closeInspector();
+    }
+
+    function stepInspectedPokemon(delta) {
+      if (!state.inspectedKey || !filteredList.length) return;
+      const idx = filteredList.findIndex(x => x.canonicalKey === state.inspectedKey);
+      if (idx === -1) return;
+      const nextIdx = (idx + delta + filteredList.length) % filteredList.length;
+      openInspector(filteredList[nextIdx].canonicalKey);
+    }
+
+    function switchInspectorTab(tabId) {
+      state.inspectorTab = tabId;
+      document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.subtab === tabId);
+      });
+      document.querySelectorAll('.sub-pane').forEach(pane => {
+        pane.classList.toggle('active', pane.id === `subpane-${tabId}`);
+      });
+      const body = document.getElementById('modalBodyScroll');
+      if (body) body.scrollTop = 0;
+    }
+
+    // Suporte a Swipe Horizontal (Touch) nas abas internas do Inspetor
+    (function setupInspectorSwipe() {
+      let startX = 0;
+      let startY = 0;
+      const sheet = document.getElementById('inspectorSheet');
+      sheet.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      sheet.addEventListener('touchend', (e) => {
+        if (!state.inspectedKey || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const order = ['build', 'synergy', 'sim'];
+          const curIdx = order.indexOf(state.inspectorTab);
+          if (dx < 0 && curIdx < order.length - 1) switchInspectorTab(order[curIdx + 1]);
+          else if (dx > 0 && curIdx > 0) switchInspectorTab(order[curIdx - 1]);
+        }
+      }, { passive: true });
+    })();
+
+    async function fetchLivePokemonDetails(p) {
+      const sid = p.spriteId || p.dex;
+      if (state.liveApiCache[sid]) {
+        renderInspectorModal();
+        return;
+      }
+      try {
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${sid}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const abilities = (data.abilities || []).map(a => ({
+          name: a.ability.name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          hidden: a.is_hidden
+        }));
+        const moves = (data.moves || []).map(m =>
+          m.move.name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+        );
+        state.liveApiCache[sid] = { abilities, moves };
+        if (state.inspectedKey === p.canonicalKey) {
+          renderInspectorModal();
+        }
+      } catch {}
+    }
+
+    function applyBuildToSimulator(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      const b = getCompetitiveBuild(p);
+      state.calcEvs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      const parts = b.evs.split('/');
+      parts.forEach(part => {
+        const m = part.trim().match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
+        if (m) state.calcEvs[m[2].toLowerCase()] = Number(m[1]);
+      });
+      state.calcIvs = { ...b.ivs };
+      const natMatch = NATURES.findIndex(n => n.name.startsWith(b.nature.split('(')[0].split('/')[0].trim()));
+      state.calcNatureIdx = natMatch >= 0 ? natMatch : 0;
+      switchInspectorTab('sim');
+      renderInspectorModal();
+      showToast('Spread de EVs, IVs e Nature aplicados ao Simulador!');
+    }
+
+    function copyShowdownSingle(key) {
+      const p = pokemonByKey[key];
+      if (!p) return;
+      const b = getCompetitiveBuild(p);
+      const item = b.item.split('/')[0].trim();
+      const ab = b.ability.split('/')[0].trim();
+      const tera = b.tera.split('/')[0].trim();
+      const nat = b.nature.split('(')[0].split('/')[0].trim();
+      const moves = b.moves.map(m => `- ${m.name.split('/')[0].trim()}`).join('\n');
+      const ivLines = Object.entries(b.ivs).filter(([, v]) => v < 31).map(([k, v]) => `${v} ${k.toUpperCase()}`).join(' / ');
+      const txt = `${p.name} @ ${item}\nAbility: ${ab}\nLevel: ${state.calcLevel}\nTera Type: ${tera}\nEVs: ${b.evs}${ivLines ? `\nIVs: ${ivLines}` : ''}\n${nat} Nature\n${moves}`;
+      navigator.clipboard?.writeText(txt).then(() => showToast(`Set Showdown de ${p.name} copiado!`));
+    }
+
+    function renderInspectorModal() {
+      const p = pokemonByKey[state.inspectedKey];
+      if (!p) return;
+      const isFav = state.favorites.includes(p.canonicalKey);
+      const isCmp = state.compareKeys.includes(p.canonicalKey);
+      const isTeam = state.teamKeys.slice(0, state.teamMode).includes(p.canonicalKey);
+      const liveData = state.liveApiCache[p.spriteId || p.dex];
+
+      // 1. Cabeçalho Fixo
+      document.getElementById('modalHeadContent').innerHTML = `
+        <div style="display:flex; align-items:center; gap:0.75rem; min-width:0">
+          ${renderArtHTML(p, 'art-lg', true)}
+          <div style="min-width:0">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem">
+              <span class="mono" style="font-size:0.7rem; color:var(--text-secondary)">Dex #${p.dex} • ${p.region}</span>
+              ${formBadgeHTML(p.form, p.category)}
+            </div>
+            <h2 id="modalPokeTitle" style="margin:0.15rem 0; font-size:1.15rem; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">
+              ${p.fullName}
+            </h2>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem; margin-top:0.2rem">
+              ${typeBadgesHTML(p.types)}
+              <span class="bst-pill mono ${bstClass(p.bst)}">${p.bst} BST</span>
+              <span class="role-badge">${p.role}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:0.3rem; flex-shrink:0">
+          <button class="btn btn-icon" onclick="stepInspectedPokemon(-1)" title="Pokémon Anterior (←)">◀</button>
+          <button class="btn btn-icon" onclick="stepInspectedPokemon(1)" title="Próximo Pokémon (→)">▶</button>
+          <button class="btn btn-icon ${isFav ? 'btn-rose' : ''}" onclick="toggleFavorite('${p.canonicalKey}')" title="Favoritar">${isFav ? '❤️' : '🤍'}</button>
+          <button class="btn btn-icon" onclick="closeInspector()" title="Fechar (Esc)">✕</button>
+        </div>
+      `;
+
+      // 2. Sub-Aba 1: Build, Melhores Moves & EVs/IVs Ideais
+      const build = getCompetitiveBuild(p);
+      document.getElementById('subpane-build').innerHTML = `
+        <div class="box-card">
+          <div class="box-title">
+            <span>🎯 Build Competitiva Recomendada (${build.curated ? 'Meta Verificado' : 'Síntese Estatística'})</span>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap">
+              <button class="btn btn-cyan" style="min-height:32px; padding:0.25rem 0.6rem; font-size:0.7rem" onclick="applyBuildToSimulator('${p.canonicalKey}')">🧮 Aplicar ao Simulador</button>
+              <button class="btn" style="min-height:32px; padding:0.25rem 0.6rem; font-size:0.7rem" onclick="copyShowdownSingle('${p.canonicalKey}')">📋 Copiar Showdown</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:0.75rem; font-size:0.78rem">
+            <div style="background:rgba(15,23,42,0.85); padding:0.6rem 0.75rem; border-radius:10px; border:1px solid var(--border-subtle)">
+              <div style="color:var(--text-secondary); font-size:0.68rem">ARQUÉTIPO &amp; ITEM</div>
+              <div style="font-weight:800; color:#fff; margin-top:2px">${build.archetype}</div>
+              <div style="color:var(--accent-amber); font-weight:700; margin-top:2px">🎒 ${build.item}</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.85); padding:0.6rem 0.75rem; border-radius:10px; border:1px solid var(--border-subtle)">
+              <div style="color:var(--text-secondary); font-size:0.68rem">HABILIDADE &amp; TERA TYPE</div>
+              <div style="font-weight:800; color:#fff; margin-top:2px">⚡ ${liveData?.abilities?.[0]?.name || build.ability}</div>
+              <div style="color:var(--accent-cyan); font-weight:700; margin-top:2px">💎 Tera: ${build.tera}</div>
+            </div>
+          </div>
+
+          <div style="font-size:0.72rem; font-weight:800; color:var(--text-secondary); margin-bottom:0.45rem; text-transform:uppercase">
+            Os 4 Melhores Moves Recomendados
+          </div>
+          <div class="grid-2">
+            ${build.moves.map((m, idx) => `
+              <div style="background:rgba(15,23,42,0.92); border:1px solid var(--border-subtle); border-radius:11px; padding:0.65rem">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.3rem">
+                  <strong style="font-size:0.84rem; color:#fff">${idx + 1}. ${m.name}</strong>
+                  ${typeBadgesHTML([m.type])}
+                </div>
+                <div class="mono" style="font-size:0.68rem; color:var(--text-secondary); margin-bottom:0.25rem">
+                  ${m.cat} • Poder: <strong style="color:var(--accent-amber)">${m.power}</strong> • Prec: <strong>${m.acc}</strong>
+                </div>
+                <div style="font-size:0.74rem; color:#cbd5e1; line-height:1.35">${m.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Guia de Treinamento: Melhores EVs & IVs Ideais -->
+        <div class="box-card">
+          <div class="box-title">
+            <span>📈 Guia de Treinamento: Melhores EVs &amp; IVs Ideais (In-Game / Competitivo)</span>
+          </div>
+          <div class="grid-2">
+            <div style="background:rgba(15,23,42,0.85); border:1px solid var(--border-subtle); border-radius:11px; padding:0.7rem">
+              <div style="font-size:0.72rem; font-weight:800; color:var(--accent-emerald); margin-bottom:0.3rem">
+                Spread EV Ótimo: <span class="mono" style="color:#fff">${build.evs}</span>
+              </div>
+              <div style="font-size:0.74rem; color:var(--accent-amber); font-weight:700; margin-bottom:0.45rem">
+                Nature / Mint Ideal: ${build.nature}
+              </div>
+              <div style="font-size:0.72rem; color:var(--text-secondary); font-weight:700; margin-bottom:0.25rem">Ordem de Prioridade de Treino:</div>
+              <ul style="margin:0; padding-left:1.1rem; font-size:0.75rem; color:#e2e8f0; line-height:1.5">
+                ${build.evSteps.map(st => `<li>${st}</li>`).join('')}
+              </ul>
+            </div>
+
+            <div style="background:rgba(15,23,42,0.85); border:1px solid var(--border-subtle); border-radius:11px; padding:0.7rem">
+              <div style="font-size:0.72rem; font-weight:800; color:var(--accent-cyan); margin-bottom:0.4rem">
+                IVs Alvo (Hyper Training / Breeding)
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:0.3rem; text-align:center; margin-bottom:0.5rem" class="mono">
+                ${[['HP', build.ivs.hp], ['ATK', build.ivs.atk], ['DEF', build.ivs.def], ['SPA', build.ivs.spa], ['SPD', build.ivs.spd], ['SPE', build.ivs.spe]].map(([lbl, v]) => `
+                  <div style="padding:0.35rem 0.2rem; border-radius:8px; background:${v === 0 ? 'rgba(251,191,36,0.18)' : 'rgba(16,185,129,0.16)'}; border:1px solid ${v === 0 ? 'rgba(251,191,36,0.45)' : 'rgba(52,211,153,0.4)'}">
+                    <div style="font-size:0.6rem; color:var(--text-secondary)">${lbl}</div>
+                    <div style="font-size:0.82rem; font-weight:900; color:${v === 0 ? '#fde047' : '#6ee7b7'}">${v}</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="font-size:0.73rem; color:#cbd5e1; line-height:1.4">💡 ${build.ivNote}</div>
+            </div>
+          </div>
+
+          ${liveData ? `
+            <div style="margin-top:0.75rem; padding-top:0.65rem; border-top:1px solid var(--border-subtle)">
+              <div style="font-size:0.7rem; font-weight:800; color:var(--text-secondary); margin-bottom:0.35rem">
+                HABILIDADES OFICIAIS (POKÉAPI): ${liveData.abilities.map(a => `<span class="form-tag" style="margin-right:4px">${a.name}${a.hidden ? ' (Hidden)' : ''}</span>`).join('')}
+              </div>
+              <div style="font-size:0.7rem; font-weight:800; color:var(--text-secondary); margin:0.45rem 0 0.3rem">
+                LEARNSET OFICIAL (${liveData.moves.length} GOLPES DISPONÍVEIS):
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.3rem; max-height:92px; overflow-y:auto">
+                ${liveData.moves.slice(0, 48).map(mv => `<span class="mono" style="font-size:0.66rem; padding:2px 6px; border-radius:6px; background:#0f172a; border:1px solid var(--border-subtle); color:#cbd5e1">${mv}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      // 3. Sub-Aba 2: Top 5 Melhores Sinergias & Top 5 Counters (Destaque para os 2 primeiros)
+      const { topSynergies, topCounters } = computeTopSynergiesAndCounters(p, pokemonDB);
+      document.getElementById('subpane-synergy').innerHTML = `
+        <div class="box-card">
+          <div class="box-title">
+            <span>🤝 Top 5 Melhores Parceiros de Time (Destaque #1 &amp; #2)</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:0.65rem">
+            ${topSynergies.slice(0, 2).map((item, idx) => `
+              <div class="${idx === 0 ? 'featured-gold' : 'featured-cyan'}" style="border-radius:14px; padding:0.75rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.5rem">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem">
+                  <div style="display:flex; align-items:center; gap:0.6rem; min-width:0; cursor:pointer" onclick="openInspector('${item.pokemon.canonicalKey}')">
+                    ${renderArtHTML(item.pokemon, 'art-md', false)}
+                    <div style="min-width:0">
+                      <span class="mono" style="font-size:0.66rem; font-weight:900; color:${idx === 0 ? '#fde047' : '#67e8f9'}">
+                        ${idx === 0 ? '🥇 PARCEIRO #1 IDEAL' : '🥈 PARCEIRO #2 IDEAL'}
+                      </span>
+                      <div style="font-weight:800; color:#fff; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.pokemon.fullName}</div>
+                      <div style="display:flex; gap:0.25rem; margin-top:2px">${typeBadgesHTML(item.pokemon.types)}</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-emerald" style="padding:0.35rem 0.6rem; min-height:36px; font-size:0.72rem" onclick="toggleTeam('${item.pokemon.canonicalKey}')">＋ Time</button>
+                </div>
+                <div style="font-size:0.73rem; color:#e2e8f0; background:rgba(6,10,21,0.65); padding:0.4rem 0.6rem; border-radius:8px">
+                  ✨ ${item.reason}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid-3">
+            ${topSynergies.slice(2, 5).map((item, idx) => `
+              <div style="background:rgba(15,23,42,0.88); border:1px solid var(--border-subtle); border-radius:12px; padding:0.6rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.4rem">
+                <div style="display:flex; align-items:center; gap:0.5rem; cursor:pointer" onclick="openInspector('${item.pokemon.canonicalKey}')">
+                  ${renderArtHTML(item.pokemon, 'art-sm', false)}
+                  <div style="min-width:0">
+                    <div class="mono" style="font-size:0.65rem; color:var(--accent-emerald); font-weight:800">#${idx + 3} SINERGIA</div>
+                    <div style="font-weight:800; color:#fff; font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.pokemon.fullName}</div>
+                    <div style="display:flex; gap:0.2rem; margin-top:2px">${typeBadgesHTML(item.pokemon.types)}</div>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.3rem">
+                  <span style="font-size:0.68rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.reason}</span>
+                  <button class="btn btn-icon" style="width:30px; height:30px; min-height:30px" onclick="toggleTeam('${item.pokemon.canonicalKey}')" title="Escalar">＋</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="box-card">
+          <div class="box-title">
+            <span style="color:var(--accent-rose)">⚠️ Top 5 Maiores Ameaças &amp; Counters (Destaque Crítico #1 &amp; #2)</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:0.65rem">
+            ${topCounters.slice(0, 2).map((item, idx) => `
+              <div class="featured-crimson" style="border-radius:14px; padding:0.75rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.5rem">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem">
+                  <div style="display:flex; align-items:center; gap:0.6rem; min-width:0; cursor:pointer" onclick="openInspector('${item.pokemon.canonicalKey}')">
+                    ${renderArtHTML(item.pokemon, 'art-md', false)}
+                    <div style="min-width:0">
+                      <span class="mono" style="font-size:0.66rem; font-weight:900; color:#fda4af">
+                        🚨 COUNTER #${idx + 1} CRÍTICO
+                      </span>
+                      <div style="font-weight:800; color:#fff; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.pokemon.fullName}</div>
+                      <div style="display:flex; gap:0.25rem; margin-top:2px">${typeBadgesHTML(item.pokemon.types)}</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-indigo" style="padding:0.35rem 0.6rem; min-height:36px; font-size:0.72rem" onclick="compare1v1With('${p.canonicalKey}', '${item.pokemon.canonicalKey}')">⚔️ 1v1</button>
+                </div>
+                <div style="font-size:0.73rem; color:#fecdd3; background:rgba(6,10,21,0.65); padding:0.4rem 0.6rem; border-radius:8px">
+                  💥 ${item.reason}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid-3">
+            ${topCounters.slice(2, 5).map((item, idx) => `
+              <div style="background:rgba(15,23,42,0.88); border:1px solid var(--border-subtle); border-radius:12px; padding:0.6rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.4rem">
+                <div style="display:flex; align-items:center; gap:0.5rem; cursor:pointer" onclick="openInspector('${item.pokemon.canonicalKey}')">
+                  ${renderArtHTML(item.pokemon, 'art-sm', false)}
+                  <div style="min-width:0">
+                    <div class="mono" style="font-size:0.65rem; color:var(--accent-rose); font-weight:800">#${idx + 3} AMEAÇA</div>
+                    <div style="font-weight:800; color:#fff; font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.pokemon.fullName}</div>
+                    <div style="display:flex; gap:0.2rem; margin-top:2px">${typeBadgesHTML(item.pokemon.types)}</div>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.3rem">
+                  <span style="font-size:0.68rem; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${item.reason}</span>
+                  <button class="btn btn-icon" style="width:30px; height:30px; min-height:30px" onclick="compare1v1With('${p.canonicalKey}', '${item.pokemon.canonicalKey}')" title="Comparar 1v1">⚔️</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      // 4. Sub-Aba 3: Simulador Oficial Lv.50/100 & Perfil Defensivo Completo
+      const nat = NATURES[state.calcNatureIdx] || NATURES[0];
+      const L = state.calcLevel;
+      const realHp = p.name === 'Shedinja' ? 1 : Math.floor(((2 * p.hp + state.calcIvs.hp + Math.floor(state.calcEvs.hp / 4)) * L) / 100) + L + 10;
+      const calcOther = (k, base) => {
+        let v = Math.floor(((2 * base + state.calcIvs[k] + Math.floor(state.calcEvs[k] / 4)) * L) / 100) + 5;
+        if (nat.up === k) v = Math.floor(v * 1.1);
+        if (nat.down === k) v = Math.floor(v * 0.9);
+        return v;
+      };
+      const realStats = {
+        hp: realHp,
+        atk: calcOther('atk', p.atk),
+        def: calcOther('def', p.def),
+        spa: calcOther('spa', p.spa),
+        spd: calcOther('spd', p.spd),
+        spe: calcOther('spe', p.spe)
+      };
+
+      const defMap = getDefensiveEffectiveness(p.types);
+      const buckets = [
+        { title: 'Fraqueza 4x', mult: 4, color: '#fda4af' },
+        { title: 'Fraqueza 2x', mult: 2, color: '#fdba74' },
+        { title: 'Resistência 0.5x', mult: 0.5, color: '#6ee7b7' },
+        { title: 'Resistência 0.25x', mult: 0.25, color: '#5eead4' },
+        { title: 'Imunidade 0x', mult: 0, color: '#67e8f9' }
+      ];
+
+      document.getElementById('subpane-sim').innerHTML = `
+        <div class="grid-2">
+          <div class="box-card">
+            <div class="box-title">
+              <span>📊 Base Stats (Total: ${p.bst})</span>
+              <span class="mono" style="color:var(--text-secondary)">Rank #${p.globalRank}</span>
+            </div>
+            ${[['HP', p.hp], ['Atk', p.atk], ['Def', p.def], ['SpA', p.spa], ['SpD', p.spd], ['Spe', p.spe]].map(([lbl, val]) => `
+              <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.45rem; font-size:0.78rem">
+                <span class="mono" style="width:34px; color:var(--text-secondary); font-weight:700">${lbl}</span>
+                <span class="mono" style="width:32px; text-align:right; font-weight:800; color:#fff">${val}</span>
+                <div class="stat-bar-bg" style="flex:1; height:7px; margin:0"><div class="stat-bar-fill" style="width:${Math.min(100, (val / 255) * 100)}%; background:${statColor(val)}"></div></div>
+              </div>
+            `).join('')}
+
+            <div style="display:flex; gap:0.4rem; margin-top:0.85rem">
+              <button class="btn ${isCmp ? 'btn-indigo' : ''}" style="flex:1" onclick="toggleCompare('${p.canonicalKey}')">⚔️ ${isCmp ? 'No Comparador' : 'Comparar'}</button>
+              <button class="btn ${isTeam ? 'btn-emerald' : ''}" style="flex:1" onclick="toggleTeam('${p.canonicalKey}')">👥 ${isTeam ? 'No Time' : 'Escalar'}</button>
+            </div>
+          </div>
+
+          <div class="box-card">
+            <div class="box-title">
+              <span>🧮 Calculadora Oficial de Stats</span>
+              <div class="segmented">
+                <button class="seg-btn ${L === 50 ? 'active' : ''}" style="min-height:28px; padding:0.2rem 0.5rem" onclick="state.calcLevel=50; renderInspectorModal()">Lv. 50</button>
+                <button class="seg-btn ${L === 100 ? 'active' : ''}" style="min-height:28px; padding:0.2rem 0.5rem" onclick="state.calcLevel=100; renderInspectorModal()">Lv. 100</button>
+              </div>
+            </div>
+
+            <select class="select-ctrl" style="margin-bottom:0.6rem; min-height:36px" onchange="state.calcNatureIdx=Number(this.value); renderInspectorModal()">
+              ${NATURES.map((n, idx) => `<option value="${idx}" ${idx === state.calcNatureIdx ? 'selected' : ''}>${n.name}</option>`).join('')}
+            </select>
+
+            ${['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map(k => `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.35rem; margin-bottom:0.38rem; font-size:0.75rem">
+                <span class="mono" style="width:32px; text-transform:uppercase; color:var(--text-secondary)">${k}</span>
+                <div style="display:flex; gap:0.2rem">
+                  ${[0, 4, 252].map(ev => `
+                    <button class="seg-btn mono ${state.calcEvs[k] === ev ? 'active' : ''}" style="min-height:28px; padding:0.15rem 0.42rem; font-size:0.68rem" onclick="state.calcEvs.${k}=${ev}; renderInspectorModal()">${ev}</button>
+                  `).join('')}
+                </div>
+                <button class="seg-btn mono" style="min-height:28px; padding:0.15rem 0.42rem; font-size:0.68rem" onclick="state.calcIvs.${k}=state.calcIvs.${k}===31?0:31; renderInspectorModal()">${state.calcIvs[k]} IV</button>
+                <strong class="mono" style="width:38px; text-align:right; color:#fff; font-size:0.84rem">${realStats[k]}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="box-card">
+          <div class="box-title"><span>🛡️ Perfil Defensivo da Tipagem (${p.types.join(' / ')})</span></div>
+          <div class="grid-3">
+            ${buckets.map(b => {
+              const list = ALL_TYPES.filter(t => defMap[t] === b.mult);
+              if (!list.length) return '';
+              return `<div style="background:rgba(15,23,42,0.85); border:1px solid var(--border-subtle); border-radius:10px; padding:0.55rem">
+                <div style="font-size:0.7rem; font-weight:800; color:${b.color}; margin-bottom:0.35rem">${b.title}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.25rem">${typeBadgesHTML(list)}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      switchInspectorTab(state.inspectorTab);
+    }
+
+    // ==========================================================================
+    // 11. NAVEGAÇÃO ENTRE ABAS PRINCIPAIS + ATALHOS DE TECLADO
+    // ==========================================================================
+    function switchMainTab(tabId) {
+      state.mainTab = tabId;
+      document.querySelectorAll('.nav-pill, .mob-tab').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.view-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `view-${tabId}`);
+      });
+
+      if (tabId === 'typechart') renderTypeChartTab();
+      else if (tabId === 'compare') renderCompareTab();
+      else if (tabId === 'teambuilder') renderTeamBuilderTab();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==========================================================================
+    // 12. ABA TABELA DE TIPAGEM 18x18
+    // ==========================================================================
+    function setTypeChartMode(m) {
+      state.tcMode = m;
+      document.getElementById('tcModeDefBtn').classList.toggle('active', m === 'defender');
+      document.getElementById('tcModeAtkBtn').classList.toggle('active', m === 'attacker');
+      renderTypeChartTab();
+    }
+
+    function setMatrixFilter(f) {
+      state.mxFilter = f;
+      ['all', 'super', 'resist'].forEach(k => {
+        document.getElementById(`mxFilter${k.charAt(0).toUpperCase() + k.slice(1)}`).classList.toggle('active', f === k);
+      });
+      renderMatrix18();
+    }
+
+    function renderTypeChartTab() {
+      const box = document.getElementById('typeSimulatorBody');
+      if (state.tcMode === 'defender') {
+        const activeTypes = state.tcDef2 !== 'NONE' && state.tcDef2 !== state.tcDef1 ? [state.tcDef1, state.tcDef2] : [state.tcDef1];
+        const eff = getDefensiveEffectiveness(activeTypes);
+        const groups = [
+          { title: 'Fraqueza Quádrupla (4x)', mult: 4, color: '#fda4af' },
+          { title: 'Fraqueza (2x)', mult: 2, color: '#fdba74' },
+          { title: 'Dano Neutro (1x)', mult: 1, color: '#cbd5e1' },
+          { title: 'Resistência (0.5x)', mult: 0.5, color: '#6ee7b7' },
+          { title: 'Super Resistência (0.25x)', mult: 0.25, color: '#5eead4' },
+          { title: 'Imunidade Total (0x)', mult: 0, color: '#67e8f9' }
+        ];
+        box.innerHTML = `
+          <div class="grid-2" style="max-width:520px; margin-bottom:0.85rem">
+            <div>
+              <label class="field-label">Tipo Defensivo 1</label>
+              <select class="select-ctrl" onchange="state.tcDef1=this.value; renderTypeChartTab()">
+                ${ALL_TYPES.map(t => `<option value="${t}" ${t === state.tcDef1 ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Tipo Defensivo 2 (Opcional)</label>
+              <select class="select-ctrl" onchange="state.tcDef2=this.value; renderTypeChartTab()">
+                <option value="NONE" ${state.tcDef2 === 'NONE' ? 'selected' : ''}>Nenhum (Monotype)</option>
+                ${ALL_TYPES.filter(t => t !== state.tcDef1).map(t => `<option value="${t}" ${t === state.tcDef2 ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            ${groups.map(g => {
+              const list = ALL_TYPES.filter(t => eff[t] === g.mult);
+              return `<div class="box-card" style="margin:0">
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:${g.color}; margin-bottom:0.4rem">
+                  <span>${g.title}</span><span class="mono">${list.length}</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.28rem">${list.length ? typeBadgesHTML(list) : '<span style="font-size:0.72rem; color:var(--text-muted)">Nenhum</span>'}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const off = getOffensiveEffectiveness(state.tcAtk);
+        const groups = [
+          { title: 'Super Efetivo (2x Dano)', mult: 2, color: '#6ee7b7' },
+          { title: 'Dano Neutro (1x)', mult: 1, color: '#cbd5e1' },
+          { title: 'Pouco Efetivo (0.5x)', mult: 0.5, color: '#fdba74' },
+          { title: 'Sem Efeito / Imune (0x)', mult: 0, color: '#fda4af' }
+        ];
+        box.innerHTML = `
+          <div style="max-width:260px; margin-bottom:0.85rem">
+            <label class="field-label">Tipo do Golpe Atacante</label>
+            <select class="select-ctrl" onchange="state.tcAtk=this.value; renderTypeChartTab()">
+              ${ALL_TYPES.map(t => `<option value="${t}" ${t === state.tcAtk ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid-2">
+            ${groups.map(g => {
+              const list = ALL_TYPES.filter(t => off[t] === g.mult);
+              return `<div class="box-card" style="margin:0">
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:${g.color}; margin-bottom:0.4rem">
+                  <span>${g.title}</span><span class="mono">${list.length}</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.28rem">${list.length ? typeBadgesHTML(list) : '<span style="font-size:0.72rem; color:var(--text-muted)">Nenhum</span>'}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      }
+      renderMatrix18();
+    }
+
+    function renderMatrix18() {
+      const container = document.getElementById('matrix18Container');
+      container.innerHTML = `<table class="matrix-table mono">
+        <thead>
+          <tr>
+            <th style="background:#070b17; color:var(--text-secondary)">ATK \\ DEF</th>
+            ${ALL_TYPES.map(d => `<th style="background:${TYPE_COLORS[d].bg}; color:${TYPE_COLORS[d].text}">${d.slice(0, 3).toUpperCase()}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${ALL_TYPES.map(atk => `
+            <tr>
+              <th style="background:${TYPE_COLORS[atk].bg}; color:${TYPE_COLORS[atk].text}; text-align:left; padding-left:0.45rem">${atk.slice(0, 3).toUpperCase()}</th>
+              ${ALL_TYPES.map(def => {
+                const m = TYPE_CHART[atk]?.[def] !== undefined ? TYPE_CHART[atk][def] : 1;
+                let cls = '';
+                let txt = '';
+                if (m === 2) { cls = 'cell-2x'; txt = '2x'; }
+                else if (m === 0.5) { cls = 'cell-half'; txt = '½'; }
+                else if (m === 0) { cls = 'cell-zero'; txt = '0'; }
+                if (state.mxFilter === 'super' && m !== 2) txt = '';
+                if (state.mxFilter === 'resist' && m >= 1) txt = '';
+                return `<td class="${cls}" title="${atk} → ${def}: ${m}x">${txt}</td>`;
+              }).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    // ==========================================================================
+    // 13. ABA COMPARADOR SIDE-BY-SIDE (1v1 ATÉ 4 FORMAS)
+    // ==========================================================================
+    function renderCompareSuggestions() {
+      const q = document.getElementById('compareSearchInput').value.trim().toLowerCase();
+      const box = document.getElementById('compareSuggestions');
+      if (!q) { box.style.display = 'none'; return; }
+      const matches = pokemonDB.filter(p => !state.compareKeys.includes(p.canonicalKey) && p.fullName.toLowerCase().includes(q)).slice(0, 6);
+      if (!matches.length) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      box.innerHTML = matches.map(p => `
+        <div style="padding:0.55rem 0.75rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border-subtle); cursor:pointer"
+             onclick="toggleCompare('${p.canonicalKey}'); document.getElementById('compareSearchInput').value=''; document.getElementById('compareSuggestions').style.display='none'">
+          <div style="display:flex; align-items:center; gap:0.5rem">
+            ${renderArtHTML(p, 'art-sm', false)}
+            <strong style="font-size:0.82rem">${p.fullName}</strong>
+          </div>
+          <span class="mono" style="font-size:0.75rem; color:var(--accent-cyan)">${p.bst} BST</span>
+        </div>
+      `).join('');
+    }
+
+    function renderCompareTab() {
+      const ws = document.getElementById('compareWorkspace');
+      const items = state.compareKeys.map(k => pokemonByKey[k]).filter(Boolean);
+      if (!items.length) {
+        ws.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--text-secondary)">Adicione até 4 Pokémon ou formas acima para comparar seus atributos e Speed Tiers.</div>`;
+        return;
+      }
+
+      const palette = ['#22d3ee', '#e879f9', '#34d399', '#fbbf24'];
+      const statKeys = [['HP', 'hp'], ['ATK', 'atk'], ['DEF', 'def'], ['SPA', 'spa'], ['SPD', 'spd'], ['SPE', 'spe']];
+
+      ws.innerHTML = `
+        <div class="grid-2" style="margin-bottom:1rem">
+          ${items.map((p, idx) => `
+            <div class="box-card" style="margin:0; border-color:${palette[idx]}66">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem">
+                <div style="display:flex; align-items:center; gap:0.65rem; min-width:0; cursor:pointer" onclick="openInspector('${p.canonicalKey}')">
+                  ${renderArtHTML(p, 'art-md', true)}
+                  <div style="min-width:0">
+                    <div style="font-weight:900; font-size:0.95rem; color:${palette[idx]}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${p.fullName}</div>
+                    <div style="display:flex; gap:0.25rem; margin-top:3px">${typeBadgesHTML(p.types)}</div>
+                  </div>
+                </div>
+                <button class="btn btn-icon btn-rose" onclick="toggleCompare('${p.canonicalKey}')">✕</button>
+              </div>
+              <div class="mono" style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.4rem; margin-top:0.65rem; font-size:0.7rem; background:#060a15; padding:0.5rem; border-radius:9px">
+                <div><span style="color:var(--text-secondary)">Lv.50 Neutro</span><br><strong>${Math.floor(((2 * p.spe + 31 + 63) * 50) / 100) + 5} Spe</strong></div>
+                <div><span style="color:var(--text-secondary)">Lv.50 +Nature</span><br><strong style="color:var(--accent-emerald)">${Math.floor((Math.floor(((2 * p.spe + 31 + 63) * 50) / 100) + 5) * 1.1)} Spe</strong></div>
+                <div><span style="color:var(--text-secondary)">Choice Scarf</span><br><strong style="color:var(--accent-cyan)">${Math.floor(Math.floor((Math.floor(((2 * p.spe + 31 + 63) * 50) / 100) + 5) * 1.1) * 1.5)} Spe</strong></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="box-card" style="margin:0">
+          <div class="box-title"><span>📈 Comparativo Direto de Atributos Base</span></div>
+          ${[...statKeys, ['BST', 'bst']].map(([lbl, key]) => {
+            const maxVal = Math.max(...items.map(x => x[key]));
+            const scaleMax = key === 'bst' ? 1125 : 255;
+            return `<div style="margin-bottom:0.65rem">
+              <div style="font-size:0.72rem; font-weight:800; color:var(--text-secondary); margin-bottom:0.25rem">${lbl}</div>
+              ${items.map((p, idx) => `
+                <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:3px; font-size:0.76rem">
+                  <span style="width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:${palette[idx]}; font-weight:700">${p.name}</span>
+                  <div class="stat-bar-bg" style="flex:1; height:7px; margin:0"><div class="stat-bar-fill" style="width:${Math.min(100, (p[key] / scaleMax) * 100)}%; background:${palette[idx]}"></div></div>
+                  <span class="mono" style="width:42px; text-align:right; font-weight:${p[key] === maxVal ? '900' : '600'}; color:${p[key] === maxVal ? '#fff' : 'var(--text-secondary)'}">${p[key]}</span>
+                </div>
+              `).join('')}
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // ==========================================================================
+    // 14. ABA TEAM BUILDER 3v3 & 6v6
+    // ==========================================================================
+    function setTeamMode(m) {
+      state.teamMode = m;
+      document.getElementById('teamMode3Btn').classList.toggle('active', m === 3);
+      document.getElementById('teamMode6Btn').classList.toggle('active', m === 6);
+      updateBadgesAndChips();
+      renderTeamBuilderTab();
+    }
+
+    function copyFullTeamShowdown() {
+      const roster = state.teamKeys.slice(0, state.teamMode).map(k => pokemonByKey[k]).filter(Boolean);
+      if (!roster.length) { showToast('Escale ao menos 1 Pokémon no time.'); return; }
+      const fullTxt = roster.map(p => {
+        const b = getCompetitiveBuild(p);
+        const item = b.item.split('/')[0].trim();
+        const ab = b.ability.split('/')[0].trim();
+        const tera = b.tera.split('/')[0].trim();
+        const nat = b.nature.split('(')[0].split('/')[0].trim();
+        const moves = b.moves.map(m => `- ${m.name.split('/')[0].trim()}`).join('\n');
+        return `${p.name} @ ${item}\nAbility: ${ab}\nLevel: 50\nTera Type: ${tera}\nEVs: ${b.evs}\n${nat} Nature\n${moves}`;
+      }).join('\n\n');
+      navigator.clipboard?.writeText(fullTxt).then(() => showToast(`Time completo (${roster.length} Pokémon) copiado para o Showdown!`));
+    }
+
+    function renderTeamBuilderTab() {
+      const activeKeys = state.teamKeys.slice(0, state.teamMode);
+      const roster = activeKeys.map(k => pokemonByKey[k]).filter(Boolean);
+      const slotsEl = document.getElementById('teamSlotsGrid');
+
+      const slotsHTML = [];
+      for (let i = 0; i < state.teamMode; i++) {
+        const p = roster[i];
+        if (p) {
+          slotsHTML.push(`<div class="poke-card" onclick="openInspector('${p.canonicalKey}')">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem">
+              <div style="display:flex; align-items:center; gap:0.6rem; min-width:0">
+                ${renderArtHTML(p, 'art-md', true)}
+                <div style="min-width:0">
+                  <div class="mono" style="font-size:0.65rem; color:var(--accent-cyan)">SLOT #${i + 1}</div>
+                  <div style="font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${p.fullName}</div>
+                  <div style="display:flex; gap:0.25rem; margin-top:2px">${typeBadgesHTML(p.types)}</div>
+                </div>
+              </div>
+              <button class="btn btn-icon btn-rose" onclick="event.stopPropagation(); toggleTeam('${p.canonicalKey}')">✕</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; color:var(--text-secondary)">
+              <span>${p.role}</span>
+              <strong class="mono" style="color:#fff">${p.bst} BST</strong>
+            </div>
+          </div>`);
+        } else {
+          slotsHTML.push(`<div class="poke-card" style="border-style:dashed; align-items:center; justify-content:center; min-height:110px; text-align:center" onclick="switchMainTab('explorer')">
+            <div style="font-size:1.3rem; color:var(--text-muted)">＋</div>
+            <div style="font-size:0.76rem; font-weight:700; color:var(--text-secondary)">Slot #${i + 1} Vazio — Escalar no Ranking</div>
+          </div>`);
+        }
+      }
+      slotsEl.innerHTML = slotsHTML.join('');
+
+      const analytics = document.getElementById('teamAnalyticsBody');
+      if (!roster.length) {
+        analytics.innerHTML = '';
+        return;
+      }
+
+      const avgBst = Math.round(roster.reduce((s, x) => s + x.bst, 0) / roster.length);
+      const avgSpe = Math.round(roster.reduce((s, x) => s + x.spe, 0) / roster.length);
+      const physCount = roster.filter(x => x.atk > x.spa + 8).length;
+      const specCount = roster.filter(x => x.spa > x.atk + 8).length;
+
+      const uncovered = [];
+      const typeAnalysis = ALL_TYPES.map(atk => {
+        let weak = 0;
+        let resist = 0;
+        roster.forEach(m => {
+          const mult = getDefensiveEffectiveness(m.types)[atk];
+          if (mult >= 2) weak++;
+          if (mult <= 0.5) resist++;
+        });
+        if (weak >= 2 && resist === 0) uncovered.push(atk);
+        return { atk, weak, resist };
+      });
+
+      analytics.innerHTML = `
+        <div class="grid-3" style="margin-bottom:0.85rem">
+          <div class="box-card" style="margin:0"><div style="font-size:0.7rem; color:var(--text-secondary)">MÉDIA BST DO TIME</div><div class="mono" style="font-size:1.35rem; font-weight:900; color:var(--accent-cyan)">${avgBst}</div></div>
+          <div class="box-card" style="margin:0"><div style="font-size:0.7rem; color:var(--text-secondary)">MÉDIA SPEED</div><div class="mono" style="font-size:1.35rem; font-weight:900; color:var(--accent-emerald)">${avgSpe}</div></div>
+          <div class="box-card" style="margin:0"><div style="font-size:0.7rem; color:var(--text-secondary)">PERFIL OFENSIVO</div><div class="mono" style="font-size:1.15rem; font-weight:900; color:#fff">${physCount} Físico / ${specCount} Especial</div></div>
+        </div>
+
+        ${uncovered.length ? `<div class="box-card" style="border-color:rgba(251,113,133,0.48); background:rgba(244,63,94,0.1)">
+          <strong style="color:#fda4af; font-size:0.8rem">⚠️ Fraqueza Coletiva Descoberta:</strong>
+          <span style="font-size:0.78rem; color:#fecdd3"> Seu time sofre dano super efetivo de <strong>${uncovered.join(', ')}</strong> sem nenhuma resistência ou imunidade.</span>
+        </div>` : ''}
+
+        <div class="box-card" style="margin:0">
+          <div class="box-title"><span>🛡️ Balanço Defensivo do Time (18 Tipos)</span></div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:0.45rem">
+            ${typeAnalysis.map(item => `
+              <div style="background:rgba(15,23,42,0.88); border:1px solid ${item.weak > item.resist ? 'rgba(251,113,133,0.4)' : 'var(--border-subtle)'}; border-radius:10px; padding:0.45rem 0.55rem; display:flex; align-items:center; justify-content:space-between">
+                ${typeBadgesHTML([item.atk])}
+                <div class="mono" style="font-size:0.7rem">
+                  <span style="color:#fda4af">-${item.weak}</span> / <span style="color:#6ee7b7">+${item.resist}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================================================
+    // 15. EXPORTAÇÃO HTML PORTÁTIL OFFLINE
+    // ==========================================================================
+    function exportOfflineHTML() {
+      const wasOpen = state.inspectedKey;
+      if (wasOpen) closeInspector();
+      document.getElementById('toastBox').classList.remove('show');
+
+      const docHTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([docHTML], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'PokeCompendium_Pro_Offline.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Arquivo PokeCompendium_Pro_Offline.html baixado com sucesso!');
+    }
+
+    // ==========================================================================
+    // 16. ATALHOS DE TECLADO, SCROLL & INICIALIZAÇÃO
+    // ==========================================================================
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+
+      if (e.key === 'Escape' && state.inspectedKey) {
+        closeInspector();
+        return;
+      }
+
+      if (state.inspectedKey && !typing) {
+        if (e.key === 'ArrowLeft') stepInspectedPokemon(-1);
+        else if (e.key === 'ArrowRight') stepInspectedPokemon(1);
+        else if (e.key === '1') switchInspectorTab('build');
+        else if (e.key === '2') switchInspectorTab('synergy');
+        else if (e.key === '3') switchInspectorTab('sim');
+        return;
+      }
+
+      if (!typing) {
+        if (e.key === '/') {
+          e.preventDefault();
+          switchMainTab('explorer');
+          document.getElementById('searchInput').focus();
+        } else if (e.key === '1') switchMainTab('explorer');
+        else if (e.key === '2') switchMainTab('typechart');
+        else if (e.key === '3') switchMainTab('compare');
+        else if (e.key === '4') switchMainTab('teambuilder');
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('backToTopBtn').classList.toggle('visible', window.scrollY > 420);
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      if (!state.viewManual) {
+        const autoMode = window.innerWidth >= 768 ? 'table' : 'cards';
+        if (autoMode !== state.viewMode) {
+          state.viewMode = autoMode;
+          document.getElementById('viewCardsBtn').classList.toggle('active', autoMode === 'cards');
+          document.getElementById('viewTableBtn').classList.toggle('active', autoMode === 'table');
+          renderExplorer();
+        }
+      }
+    });
+
+    // Inicialização imediata + sincronização automática silenciosa da PokéAPI v2
+    populateFilterSelects();
+    document.getElementById('viewCardsBtn').classList.toggle('active', state.viewMode === 'cards');
+    document.getElementById('viewTableBtn').classList.toggle('active', state.viewMode === 'table');
+    handleFilterChange();
+    setTimeout(() => syncFullPokeAPI(true), 700);
+  </script>
+</body>
+</html>
